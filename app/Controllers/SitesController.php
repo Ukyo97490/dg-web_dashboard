@@ -165,13 +165,23 @@ final class SitesController
     public function autoThumb(int $id): void
     {
         $site = $this->findOrFail($id);
-        if (!Thumbnailer::canAutoCapture($site)) {
+        $input = json_decode((string) file_get_contents('php://input'), true);
+        $shot = is_array($input) && is_string($input['shot'] ?? null) ? $input['shot'] : null;
+        $force = is_array($input) && !empty($input['force']); // bouton « Actualiser la miniature »
+
+        // 2e passage : le navigateur a obtenu lui-même la capture (repli quand le quota du serveur est épuisé)
+        if ($shot === null && !$force && !Thumbnailer::canAutoCapture($site)) {
+            Response::json(['ok' => false, 'skipped' => true]);
+        }
+        if (($shot !== null || $force) && $site['is_demo']) {
             Response::json(['ok' => false, 'skipped' => true]);
         }
         @set_time_limit(150);
-        $error = Thumbnailer::refresh($site);
+        $error = Thumbnailer::refresh($site, $shot);
         if ($error !== null) {
-            Response::json(['ok' => false, 'error' => $error]);
+            // Échec côté serveur : on propose au navigateur de demander la capture avec sa propre IP (son propre quota)
+            Response::json(['ok' => false, 'error' => $error,
+                'fallback' => $shot === null ? Thumbnailer::apiUrl((string) $site['url']) : null]);
         }
         Response::json(['ok' => true, 'src' => url('/sites/' . $id . '/thumb') . '?v=' . time()]);
     }

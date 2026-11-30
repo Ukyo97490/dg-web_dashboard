@@ -26,7 +26,7 @@ final class Thumbnailer
     /** Rafraîchissement normal d'une miniature. */
     public const MAX_AGE = 7 * 86400;
     /** Délai avant un nouvel essai après un échec. */
-    public const RETRY_AFTER = 6 * 3600;
+    public const RETRY_AFTER = 3600;
     private const MAX_DOWNLOAD = 8 * 1048576;
 
     public static function enabled(): bool
@@ -46,7 +46,7 @@ final class Thumbnailer
 
     /**
      * Vrai si une capture peut être demandée maintenant pour ce site, depuis la page :
-     * fonction activée, site réel, miniature absente, pas de tentative dans les 6 dernières heures.
+     * fonction activée, site réel, miniature absente, pas de tentative dans la dernière heure.
      */
     public static function canAutoCapture(array $site): bool
     {
@@ -68,14 +68,18 @@ final class Thumbnailer
 
     /**
      * Capture et enregistre la miniature d'un site.
+     *
+     * $shotUrl : adresse d'une capture déjà obtenue par le navigateur auprès du service
+     * (solution de repli quand le quota de l'IP du serveur, partagée sur un mutualisé, est épuisé).
+     *
      * @return ?string null si tout va bien, sinon le message d'erreur
      */
-    public static function refresh(array $site): ?string
+    public static function refresh(array $site, ?string $shotUrl = null): ?string
     {
         $id = (int) $site['id'];
         Database::execute('UPDATE sites SET thumb_attempt_at = NOW() WHERE id = ?', [$id]);
         try {
-            $image = self::capture((string) $site['url']);
+            $image = $shotUrl !== null ? self::download($shotUrl) : self::capture((string) $site['url']);
             self::store($id, $image);
             Database::execute('UPDATE sites SET thumb_at = NOW(), thumb_error = NULL WHERE id = ?', [$id]);
             return null;
@@ -85,28 +89,9 @@ final class Thumbnailer
         }
     }
 
-    /** Demande la capture au service et renvoie les octets de l'image. */
-    private static function capture(string $url): string
+    /** Télécharge une capture, uniquement depuis les serveurs du service (jamais une adresse quelconque). */
+    private static function download(string $shot): string
     {
-        $query = http_build_query([
-            'url'                      => $url,
-            'screenshot'               => 'true',
-            'meta'                     => 'false',
-            'viewport.width'           => 1280,
-            'viewport.height'          => 800,
-            'viewport.deviceScaleFactor' => 1,
-            'screenshot.type'          => 'jpeg',
-        ]);
-        [$code, $body] = self::get(self::API . '?' . $query, 60);
-        $json = json_decode($body, true);
-        if ($code === 429) {
-            throw new \RuntimeException('Quota gratuit du service de captures atteint, nouvel essai plus tard.');
-        }
-        if (!is_array($json) || ($json['status'] ?? '') !== 'success') {
-            throw new \RuntimeException('Capture impossible : ' . ($json['message'] ?? ('service indisponible (HTTP ' . $code . ')')));
-        }
-        $shot = (string) ($json['data']['screenshot']['url'] ?? '');
-        // On ne télécharge l'image que depuis le service lui-même
         $host = (string) parse_url($shot, PHP_URL_HOST);
         if (!str_starts_with($shot, 'https://') || !preg_match('/(^|\.)microlink\.io$/', $host)) {
             throw new \RuntimeException('Adresse de capture inattendue.');
@@ -116,6 +101,34 @@ final class Thumbnailer
             throw new \RuntimeException('Téléchargement de la capture impossible (HTTP ' . $code . ').');
         }
         return $image;
+    }
+
+    /** Paramètres de capture, partagés avec le repli côté navigateur. */
+    public static function apiUrl(string $url): string
+    {
+        return self::API . '?' . http_build_query([
+            'url'                        => $url,
+            'screenshot'                 => 'true',
+            'meta'                       => 'false',
+            'viewport.width'             => 1280,
+            'viewport.height'            => 800,
+            'viewport.deviceScaleFactor' => 1,
+            'screenshot.type'            => 'jpeg',
+        ]);
+    }
+
+    /** Demande la capture au service (depuis le serveur) et renvoie les octets de l'image. */
+    private static function capture(string $url): string
+    {
+        [$code, $body] = self::get(self::apiUrl($url), 60);
+        $json = json_decode($body, true);
+        if ($code === 429) {
+            throw new \RuntimeException('Quota gratuit du service de captures atteint pour le serveur.');
+        }
+        if (!is_array($json) || ($json['status'] ?? '') !== 'success') {
+            throw new \RuntimeException('Capture impossible : ' . ($json['message'] ?? ('service indisponible (HTTP ' . $code . ')')));
+        }
+        return self::download((string) ($json['data']['screenshot']['url'] ?? ''));
     }
 
     /** Vérifie que c'est bien une image, la réduit si GD est disponible et l'enregistre. */

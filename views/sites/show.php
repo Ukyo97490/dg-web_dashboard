@@ -88,7 +88,7 @@ $archived = $site['archived_at'] !== null;
       <?php if (!$site['is_demo']): ?>
         <form method="post" action="<?= url('/sites/' . (int) $site['id'] . '/thumb') ?>" class="action-form">
           <?= csrf_field() ?>
-          <button type="submit" class="link-btn">Actualiser la miniature</button>
+          <button type="submit" class="link-btn" data-thumb-refresh="<?= url('/sites/' . (int) $site['id'] . '/thumb/auto') ?>">Actualiser la miniature</button>
           <?php if ($site['thumb_error'] && !\App\Services\Thumbnailer::exists($site)): ?><span class="muted small"> · <?= e($site['thumb_error']) ?></span><?php endif; ?>
         </form>
       <?php endif; ?>

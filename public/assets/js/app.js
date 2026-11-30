@@ -194,26 +194,67 @@
    */
   function initAutoThumbs() {
     var queue = Array.prototype.slice.call(document.querySelectorAll('[data-thumb-auto]'), 0, 4);
+    function show(el, src) {
+      var img = new Image();
+      img.alt = el.getAttribute('data-thumb-alt') || '';
+      img.width = 640; img.height = 400; img.decoding = 'async';
+      img.onload = function () { el.replaceWith(img); next(); };
+      img.onerror = next;
+      img.src = src;
+    }
+    /**
+     * Repli : si le serveur n'a pas pu obtenir la capture (quota de son IP partagée épuisé),
+     * le navigateur la demande lui-même au service, puis transmet l'adresse de l'image au serveur.
+     */
+    function viaBrowser(el, apiUrl) {
+      return fetch(apiUrl, { credentials: 'omit' }).then(function (r) { return r.json(); }).then(function (j) {
+        var shot = j && j.status === 'success' && j.data && j.data.screenshot ? j.data.screenshot.url : null;
+        if (!shot) { throw new Error((j && j.message) || 'service indisponible'); }
+        return api(el.getAttribute('data-thumb-auto'), { method: 'POST', body: { shot: shot } });
+      });
+    }
     function next() {
       var el = queue.shift();
       if (!el) { return; }
       el.classList.add('is-loading');
       api(el.getAttribute('data-thumb-auto'), { method: 'POST', body: {} }).then(function (data) {
+        if (!data.ok && data.fallback) { return viaBrowser(el, data.fallback); }
+        return data;
+      }).then(function (data) {
         el.classList.remove('is-loading');
-        if (data.ok && data.src) {
-          var img = new Image();
-          img.alt = el.getAttribute('data-thumb-alt') || '';
-          img.width = 640; img.height = 400; img.decoding = 'async';
-          img.onload = function () { el.replaceWith(img); next(); };
-          img.onerror = next;
-          img.src = data.src;
-          return;
-        }
+        if (data.ok && data.src) { show(el, data.src); return; }
         if (data.error) { el.title = data.error; }
         next();
-      }).catch(function () { el.classList.remove('is-loading'); next(); });
+      }).catch(function (err) {
+        el.classList.remove('is-loading');
+        el.title = 'Capture impossible : ' + err.message;
+        next();
+      });
     }
     next();
+
+    // Bouton « Actualiser la miniature » (fiche site) : même chemin, avec le repli par le navigateur
+    document.querySelectorAll('[data-thumb-refresh]').forEach(function (btn) {
+      btn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        var url = btn.getAttribute('data-thumb-refresh');
+        var label = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Capture en cours…';
+        var fake = { getAttribute: function () { return url; } };
+        api(url, { method: 'POST', body: { force: true } }).then(function (data) {
+          if (!data.ok && data.fallback) { return viaBrowser(fake, data.fallback); }
+          return data;
+        }).then(function (data) {
+          if (data.ok) { window.location.reload(); return; }
+          throw new Error(data.error || 'échec');
+        }).catch(function (err) {
+          btn.disabled = false;
+          btn.textContent = label;
+          window.alert('Capture impossible : ' + err.message);
+        });
+      });
+    });
   }
 
   /**

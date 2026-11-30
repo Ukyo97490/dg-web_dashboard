@@ -18,7 +18,8 @@ final class Response
         header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
         // Tout vient du même domaine : aucun script, style ou police externe.
         header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; "
-            . "script-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; "
+            // connect-src : le service de miniatures, pour le repli côté navigateur (voir Thumbnailer)
+            . "script-src 'self'; font-src 'self'; connect-src 'self' https://api.microlink.io; form-action 'self'; "
             . "frame-ancestors 'none'; base-uri 'none'; object-src 'none'");
         if (is_https()) {
             header('Strict-Transport-Security: max-age=31536000');
