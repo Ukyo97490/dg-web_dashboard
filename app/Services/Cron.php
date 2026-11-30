@@ -10,6 +10,8 @@ use App\Services\Agent\AgentException;
 use App\Services\Agent\AgentService;
 use App\Services\Alerts\AlertEngine;
 use App\Services\Alerts\Notifier;
+use App\Services\Backup\BackupRunner;
+use App\Services\Backup\BackupScheduler;
 use App\Services\Thumbnailer;
 
 /**
@@ -34,6 +36,7 @@ final class Cron
     /** @return string[] lignes de compte rendu */
     public static function run(): array
     {
+        $start = time();
         $report = [];
         $done = Database::pdo()->query('SELECT version FROM schema_migrations')->fetchAll(\PDO::FETCH_COLUMN);
         if ((new Migrator(Database::pdo()))->pending($done)) {
@@ -84,6 +87,19 @@ final class Cron
             if ($done || $failed) {
                 $report[] = "Miniatures : $done capturée(s), $failed échec(s)";
             }
+        }
+
+        // 3 ter. Sauvegardes : planification, puis exécution par étapes dans le temps restant
+        BackupRunner::failStale();
+        $queued = BackupScheduler::enqueueDue($sites);
+        $budget = 240 - (time() - $start);
+        if ($budget > 20) {
+            $b = BackupRunner::processQueue($budget);
+            if ($queued || $b['steps']) {
+                $report[] = sprintf('Sauvegardes : %d lancée(s), %d étape(s), %d terminée(s), %d échec(s)', $queued, $b['steps'], $b['done'], $b['failed']);
+            }
+        } elseif ($queued) {
+            $report[] = "Sauvegardes : $queued lancée(s), exécution au prochain passage";
         }
 
         // 4. Maintenance quotidienne

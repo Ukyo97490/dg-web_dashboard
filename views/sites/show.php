@@ -7,8 +7,6 @@ use App\Core\View;
 use App\Models\Site;
 
 $archived = $site['archived_at'] !== null;
-$kinds = ['daily' => 'quotidienne', 'weekly' => 'hebdo', 'manual' => 'manuelle'];
-$statuses = ['done' => ['ok', 'Terminée'], 'failed' => ['down', 'Échec'], 'running' => ['warn', 'En cours'], 'pending' => ['neutral', 'En attente']];
 ?>
 <header class="head">
   <div class="head-titles">
@@ -58,27 +56,24 @@ $statuses = ['done' => ['ok', 'Terminée'], 'failed' => ['down', 'Échec'], 'run
 
     <?php if (!$site['is_demo']) { View::partial('agent-panel', ['site' => $site, 'server' => $server]); } ?>
 
-    <section class="panel">
-      <div class="panel-head"><h2>Dernières sauvegardes</h2></div>
-      <?php if (!$backups): ?>
-        <div class="empty small">Aucune sauvegarde pour l'instant (étape 5).</div>
+    <section class="panel" id="sauvegardes">
+      <div class="panel-head">
+        <h2>Sauvegardes</h2>
+        <?php if (!$site['is_demo'] && \App\Services\SiteStatus::backupCapable($site)): ?>
+          <form method="post" action="<?= url('/sites/' . (int) $site['id'] . '/backup') ?>"
+                data-confirm="Lancer maintenant une sauvegarde (<?= e(mb_strtolower(Site::BACKUP_SCOPES[$site['backup_scope']] ?? '')) ?>) ?">
+            <?= csrf_field() ?><button type="submit" class="btn-primary btn-sm">Sauvegarder maintenant</button>
+          </form>
+        <?php endif; ?>
+      </div>
+      <?php if (!$site['is_demo'] && !\App\Services\SiteStatus::backupCapable($site)): ?>
+        <div class="empty small">Les sauvegardes nécessitent l'agent connecté, en HTTPS (voir la section Agent).</div>
+      <?php elseif (!$backups): ?>
+        <div class="empty small">Aucune sauvegarde pour l'instant.<?= $site['backup_frequency'] !== 'none' ? ' La première aura lieu cette nuit.' : '' ?></div>
       <?php else: ?>
-        <div class="table-wrap">
-          <table class="table-compact">
-            <thead><tr><th>Date</th><th>Type</th><th>Taille</th><th>Statut</th></tr></thead>
-            <tbody>
-              <?php foreach ($backups as $b): $st = $statuses[$b['status']] ?? ['neutral', $b['status']]; ?>
-                <tr>
-                  <td class="num"><?= e(fr_datetime($b['created_at'])) ?></td>
-                  <td><?= $b['type'] === 'db' ? 'Base' : 'Fichiers' ?> · <?= e($kinds[$b['kind']] ?? $b['kind']) ?></td>
-                  <td class="num"><?= $b['size_bytes'] ? e(number_format($b['size_bytes'] / 1048576, 1, ',', ' ')) . ' Mo' : '—' ?></td>
-                  <td><span class="badge <?= e($st[0]) ?>"><span class="dot"></span><?= e($st[1]) ?></span></td>
-                </tr>
-              <?php endforeach; ?>
-            </tbody>
-          </table>
-        </div>
+        <?php View::partial('backup-table', ['backups' => $backups, 'back' => '/sites/' . (int) $site['id'] . '#sauvegardes']); ?>
       <?php endif; ?>
+      <div class="foot"><?= e(Site::BACKUP_FREQUENCIES[$site['backup_frequency']] ?? '') ?><?= $site['backup_frequency'] !== 'none' ? ' · ' . e(Site::BACKUP_SCOPES[$site['backup_scope']] ?? '') : '' ?> · <a href="<?= url('/backups?site=' . (int) $site['id']) ?>">tout l'historique →</a></div>
     </section>
   </div>
 

@@ -63,10 +63,15 @@ final class AlertEngine
                'detail' => 'Expiration le ' . fr_date($site['domain_expires_at']) . ' · renouvellement à vérifier']
             : null;
 
-        // Sauvegarde en retard (actif à partir de l'étape 5)
+        // Sauvegarde en retard (planifiée mais trop ancienne)
         $c['backup_late'] = SiteStatus::backupLate($site)
             ? ['severity' => 'warn', 'title' => "$name : sauvegarde en retard",
                'detail' => $site['last_backup_at'] ? 'Dernière ' . ago($site['last_backup_at']) : 'Aucune sauvegarde']
+            : null;
+
+        // Dernière sauvegarde échouée (se résout à la prochaine sauvegarde réussie)
+        $c['backup_failed'] = ($site['last_backup_status'] ?? null) === 'failed'
+            ? ['severity' => 'warn', 'title' => "$name : sauvegarde échouée", 'detail' => (string) ($site['last_backup_error'] ?? 'Erreur inconnue')]
             : null;
 
         // PHP obsolète (version remontée par l'agent, étape 4)

@@ -35,8 +35,9 @@ final class Site
     ];
 
     public const BACKUP_SCOPES = [
-        'db'   => 'Base seule',
-        'full' => 'Base + fichiers',
+        'db'    => 'Base seule',
+        'full'  => 'Base + fichiers',
+        'files' => 'Fichiers seuls (site sans base, ex. React)',
     ];
 
     /** Colonnes modifiables depuis le formulaire. */

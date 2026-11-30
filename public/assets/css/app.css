@@ -271,6 +271,19 @@ pre.log{margin:0;padding:14px 18px;max-height:560px;overflow:auto;font:12px/1.6 
 .side-thumb{display:block;border-radius:10px;overflow:hidden;border:1px solid var(--border);aspect-ratio:16/10;background:#0B1117;margin-bottom:12px}
 .side-thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
 
+/* ---------- Étape 5 : sauvegardes ---------- */
+.kpi .val.val-sm{font-size:20px;padding-top:8px}
+.backups-table .actions-cell{white-space:nowrap;vertical-align:top;padding-top:14px}
+.backups-table .actions-cell > *{display:inline-flex;vertical-align:middle;margin-left:6px}
+.backups-table .actions-cell form{margin:0}
+[data-backup-progress]{font-family:var(--f-mono)}
+.parts-menu{position:relative}
+.parts-menu summary{list-style:none;cursor:pointer}
+.parts-menu summary::-webkit-details-marker{display:none}
+.parts-list{margin-top:6px;min-width:190px;max-height:260px;overflow:auto;padding:6px;border:1px solid var(--border-2);border-radius:10px;background:var(--panel);text-align:left}
+.parts-list a{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:40px;padding:0 10px;border-radius:6px;color:var(--text)}
+.parts-list a:hover{background:#121A23;color:var(--accent)}
+
 /* ---------- Responsive : sur mobile, le menu passe en haut ---------- */
 @media (max-width:860px){
   .app{flex-direction:column;flex-wrap:nowrap}

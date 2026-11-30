@@ -18,7 +18,8 @@ final class SettingsController
     {
         $keys = ['smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_user', 'mail_from', 'mail_from_name', 'alert_email',
                  'alerts_email_enabled', 'smtp_verify_peer', 'retention_days', 'php_min_version', 'ip_whitelist_enabled',
-                 'ip_whitelist', 'cron_last_run', 'admin_ip', 'thumbnails_enabled'];
+                 'ip_whitelist', 'cron_last_run', 'admin_ip', 'thumbnails_enabled',
+                 'retention_daily', 'retention_weekly', 'retention_manual', 'backup_part_mb'];
         $s = [];
         foreach ($keys as $k) {
             $s[$k] = Settings::get($k);
@@ -126,6 +127,28 @@ final class SettingsController
         Audit::log('settings.monitoring', null, ['retention_days' => $days, 'php_min_version' => $php]);
         flash('ok', 'Réglages de surveillance enregistrés.');
         redirect('/settings#surveillance');
+    }
+
+    public function saveBackups(): void
+    {
+        $values = [
+            'retention_daily'  => [(int) ($_POST['retention_daily'] ?? 7), 1, 60],
+            'retention_weekly' => [(int) ($_POST['retention_weekly'] ?? 4), 1, 52],
+            'retention_manual' => [(int) ($_POST['retention_manual'] ?? 3), 1, 50],
+            'backup_part_mb'   => [(int) ($_POST['backup_part_mb'] ?? 50), 10, 500],
+        ];
+        foreach ($values as $name => [$v, $min, $max]) {
+            if ($v < $min || $v > $max) {
+                flash('error', "Valeur hors limites pour « $name » ($min à $max).");
+                redirect('/settings#sauvegardes');
+            }
+        }
+        foreach ($values as $name => [$v]) {
+            Settings::set($name, (string) $v);
+        }
+        Audit::log('settings.backups', null, array_map(static fn ($x) => $x[0], $values));
+        flash('ok', 'Réglages des sauvegardes enregistrés. La rétention s\'applique à la prochaine sauvegarde de chaque site.');
+        redirect('/settings#sauvegardes');
     }
 
     public function saveSecurity(): void

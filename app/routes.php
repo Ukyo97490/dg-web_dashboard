@@ -9,6 +9,7 @@ declare(strict_types=1);
 use App\Controllers\AgentController;
 use App\Controllers\AlertsController;
 use App\Controllers\AuthController;
+use App\Controllers\BackupsController;
 use App\Controllers\DashboardController;
 use App\Controllers\SettingsController;
 use App\Controllers\SitesController;
@@ -48,6 +49,13 @@ $router->post('/sites/{id}/agent/test', [AgentController::class, 'test']);
 $router->post('/sites/{id}/agent/rotate', [AgentController::class, 'rotate']);
 $router->get('/sites/{id}/errors', [AgentController::class, 'errors']);
 
+// Sauvegardes
+$router->get('/backups', [BackupsController::class, 'index']);
+$router->post('/sites/{id}/backup', [BackupsController::class, 'start']);
+$router->post('/backups/{id}/step', [BackupsController::class, 'step']);
+$router->get('/backups/{id}/download', [BackupsController::class, 'download']);
+$router->post('/backups/{id}/delete', [BackupsController::class, 'delete']);
+
 // Alertes
 $router->get('/alerts', [AlertsController::class, 'index']);
 $router->post('/alerts/{id}/ack', [AlertsController::class, 'acknowledge']);
@@ -58,11 +66,12 @@ $router->post('/settings/mail', [SettingsController::class, 'saveMail']);
 $router->post('/settings/mail/test', [SettingsController::class, 'testMail']);
 $router->post('/settings/monitoring', [SettingsController::class, 'saveMonitoring']);
 $router->post('/settings/security', [SettingsController::class, 'saveSecurity']);
+$router->post('/settings/backups', [SettingsController::class, 'saveBackups']);
 
 // Mise à jour de la base après un envoi FTP
 $router->post('/update/migrate', [UpdateController::class, 'migrate']);
 
 // Sections à venir (étapes suivantes)
-foreach (['/backups', '/reports'] as $p) {
+foreach (['/reports'] as $p) {
     $router->get($p, [DashboardController::class, 'soon']);
 }

@@ -19,12 +19,6 @@ use App\Models\Site;
  */
 final class SiteStatus
 {
-    /**
-     * Surveillance du retard des sauvegardes. Désactivée tant que les sauvegardes automatiques
-     * n'existent pas (étape 5), sauf pour les sites de démonstration.
-     */
-    public const BACKUP_MONITORING = false;
-
     public const SSL_WARN_DAYS = 14;
     public const DOMAIN_WARN_DAYS = 30;
 
@@ -43,7 +37,8 @@ final class SiteStatus
     {
         $sslDays    = self::daysUntil($site['ssl_expires_at']);
         $domainDays = self::daysUntil($site['domain_expires_at']);
-        $backupLate = self::backupLate($site);
+        $backupFailed = ($site['last_backup_status'] ?? null) === 'failed';
+        $backupLate = self::backupLate($site) || $backupFailed;
         $phpOld     = self::phpObsolete($site['php_version']);
 
         $warnings = [];
@@ -53,7 +48,9 @@ final class SiteStatus
         if ($domainDays !== null && $domainDays < self::DOMAIN_WARN_DAYS) {
             $warnings[] = 'Domaine expire dans ' . $domainDays . ' j';
         }
-        if ($backupLate) {
+        if ($backupFailed) {
+            $warnings[] = 'Dernière sauvegarde échouée';
+        } elseif ($backupLate) {
             $warnings[] = 'Sauvegarde en retard';
         }
         if ($phpOld) {
@@ -79,7 +76,7 @@ final class SiteStatus
             'ssl_warn'     => $sslDays !== null && $sslDays < self::SSL_WARN_DAYS,
             'domain'       => $domainDays === null ? '—' : $domainDays . ' j',
             'domain_warn'  => $domainDays !== null && $domainDays < self::DOMAIN_WARN_DAYS,
-            'backup'       => $site['last_backup_at'] ? ago($site['last_backup_at']) : ($site['backup_frequency'] === 'none' ? '—' : 'jamais'),
+            'backup'       => self::backupLabel($site),
             'backup_warn'  => $backupLate,
             'php'          => $site['php_version'] ?: '—',
             'php_warn'     => $phpOld,
@@ -96,7 +93,24 @@ final class SiteStatus
         return (int) floor((strtotime($date) - time()) / 86400);
     }
 
-    /** Vrai si une sauvegarde est planifiée et que la dernière date de plus longtemps que prévu. */
+    /**
+     * Vrai si le site peut être sauvegardé : agent déjà connecté, en HTTPS.
+     * (Les sites de démonstration sont considérés comme sauvegardables pour l'affichage.)
+     */
+    public static function backupCapable(array $site): bool
+    {
+        if (!empty($site['is_demo'])) {
+            return true;
+        }
+        return !empty($site['agent_last_ok_at'])
+            && \App\Services\Agent\AgentClient::isSecure((string) $site['agent_url']);
+    }
+
+    /**
+     * Vrai si une sauvegarde est planifiée et que la dernière date de plus longtemps que prévu.
+     * Un site sans aucune sauvegarde n'est pas « en retard » (la première aura lieu cette nuit) ;
+     * un échec est signalé à part (alerte « sauvegarde échouée »).
+     */
     public static function backupLate(array $site): bool
     {
         $max = match ($site['backup_frequency']) {
@@ -104,24 +118,32 @@ final class SiteStatus
             'weekly' => 8 * 86400,      // une semaine + 1 jour de marge
             default  => null,
         };
-        if ($max === null || (!self::BACKUP_MONITORING && empty($site['is_demo']))) {
+        if ($max === null || $site['last_backup_at'] === null || !self::backupCapable($site)) {
             return false;
-        }
-        if ($site['last_backup_at'] === null) {
-            // Pas encore de sauvegarde : en retard seulement si le site est suivi depuis plus longtemps que la période
-            return time() - strtotime($site['created_at']) > $max;
         }
         return time() - strtotime($site['last_backup_at']) > $max;
     }
 
-    /**
-     * Vrai si la dernière sauvegarde est assez récente pour la fréquence prévue.
-     * Contrairement à backupLate(), ne dépend pas de BACKUP_MONITORING : sert au compteur « Sauvegardes à jour ».
-     */
+    /** Vrai si la dernière sauvegarde est assez récente pour la fréquence prévue (compteur « Sauvegardes à jour »). */
     public static function backupFresh(array $site): bool
     {
         $max = ['daily' => 26 * 3600, 'weekly' => 8 * 86400][$site['backup_frequency']] ?? null;
         return $max !== null && $site['last_backup_at'] !== null && time() - strtotime($site['last_backup_at']) <= $max;
+    }
+
+    /** Libellé de la colonne « Sauvegarde ». */
+    private static function backupLabel(array $site): string
+    {
+        if (($site['last_backup_status'] ?? null) === 'failed') {
+            return 'échec';
+        }
+        if ($site['last_backup_at']) {
+            return ago($site['last_backup_at']);
+        }
+        if ($site['backup_frequency'] === 'none') {
+            return '—';
+        }
+        return self::backupCapable($site) ? 'cette nuit' : 'agent requis';
     }
 
     public static function phpObsolete(?string $version): bool

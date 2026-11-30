@@ -15,7 +15,7 @@ unset($_SESSION['_smtp_log']);
 </header>
 
 <nav class="subnav" aria-label="Sections des réglages">
-  <a href="#email">E-mail des alertes</a><a href="#cron">Tâche cron</a><a href="#surveillance">Surveillance</a><a href="#securite">Sécurité</a><a href="#demo">Démonstration</a>
+  <a href="#email">E-mail des alertes</a><a href="#cron">Tâche cron</a><a href="#surveillance">Surveillance</a><a href="#sauvegardes">Sauvegardes</a><a href="#securite">Sécurité</a><a href="#demo">Démonstration</a>
 </nav>
 
 <section class="panel panel-pad" id="email">
@@ -92,6 +92,26 @@ unset($_SESSION['_smtp_log']);
     </div>
     <label class="check"><input type="checkbox" name="thumbnails_enabled" value="1"<?= ($s['thumbnails_enabled'] ?? '1') !== '0' ? ' checked' : '' ?>>
       <span>Miniatures automatiques des sites<br><span class="hint">Capture hebdomadaire demandée au service Microlink (seule l'URL publique du site lui est transmise), puis stockée sur votre serveur.</span></span></label>
+    <div class="form-actions"><button type="submit" class="btn-primary">Enregistrer</button></div>
+  </form>
+</section>
+
+<section class="panel panel-pad" id="sauvegardes">
+  <h2>Sauvegardes</h2>
+  <p class="muted small">Planification : quotidienne à partir de 2 h (celle du dimanche compte comme hebdomadaire), hebdomadaire le dimanche à partir de 3 h.
+     Nombre de sauvegardes conservées par site :</p>
+  <form class="form" method="post" action="<?= url('/settings/backups') ?>">
+    <?= csrf_field() ?>
+    <div class="row2">
+      <div class="field"><label for="retention_daily">Quotidiennes</label><input class="input" type="number" min="1" max="60" id="retention_daily" name="retention_daily" value="<?= e($s['retention_daily'] ?? '7') ?>"></div>
+      <div class="field"><label for="retention_weekly">Hebdomadaires</label><input class="input" type="number" min="1" max="52" id="retention_weekly" name="retention_weekly" value="<?= e($s['retention_weekly'] ?? '4') ?>"></div>
+      <div class="field"><label for="retention_manual">Manuelles</label><input class="input" type="number" min="1" max="50" id="retention_manual" name="retention_manual" value="<?= e($s['retention_manual'] ?? '3') ?>"></div>
+      <div class="field">
+        <label for="backup_part_mb">Taille max. d'une partie (Mo)</label>
+        <input class="input" type="number" min="10" max="500" id="backup_part_mb" name="backup_part_mb" value="<?= e($s['backup_part_mb'] ?? '50') ?>">
+        <span class="hint">Les fichiers du site sont archivés en plusieurs zip de cette taille, pour rester sous les limites du mutualisé.</span>
+      </div>
+    </div>
     <div class="form-actions"><button type="submit" class="btn-primary">Enregistrer</button></div>
   </form>
 </section>

@@ -216,6 +216,38 @@
     next();
   }
 
+  /**
+   * Sauvegardes en cours affichées sur la page : on les fait avancer étape par étape
+   * (une requête = une partie), en affichant la progression. Si la page est fermée, le cron prend le relais.
+   */
+  function initBackupSteps() {
+    var rows = Array.prototype.slice.call(document.querySelectorAll('[data-backup-step]'));
+    if (!rows.length) { return; }
+    var changed = false;
+    function run(row) {
+      var progress = row.querySelector('[data-backup-progress]');
+      return api(row.getAttribute('data-backup-step'), { method: 'POST', body: {} }).then(function (r) {
+        if (progress) { progress.textContent = r.error || r.progress || ''; }
+        if (r.status === 'busy') {
+          // Le cron (ou un autre onglet) fait l'étape en cours : on réessaie dans 3 s
+          return new Promise(function (resolve) { setTimeout(resolve, 3000); }).then(function () { return run(row); });
+        }
+        if (r.status === 'running' || r.status === 'pending') { return run(row); }
+        changed = true;
+      });
+    }
+    var chain = Promise.resolve();
+    rows.forEach(function (row) {
+      chain = chain.then(function () { return run(row); });
+    });
+    chain.catch(function (err) {
+      var p = rows[0].querySelector('[data-backup-progress]');
+      if (p) { p.textContent = 'Interrompu (' + err.message + ') : le cron reprendra la sauvegarde.'; }
+    }).then(function () {
+      if (changed) { window.location.reload(); }
+    });
+  }
+
   window.DG = { api: api, csrf: csrf };
   document.addEventListener('DOMContentLoaded', function () {
     initFilters();
@@ -225,5 +257,6 @@
     initAgentGenerate();
     initViewToggle();
     initAutoThumbs();
+    initBackupSteps();
   });
 })();

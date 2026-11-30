@@ -30,7 +30,7 @@ final class Overview
             if ($d['state'] === 'ok') {
                 $online++;
             }
-            if ($site['backup_frequency'] !== 'none') {
+            if ($site['backup_frequency'] !== 'none' && SiteStatus::backupCapable($site)) {
                 $withBackup++;
                 if (SiteStatus::backupFresh($site)) {
                     $backupOk++;
