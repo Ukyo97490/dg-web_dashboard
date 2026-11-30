@@ -15,7 +15,7 @@ unset($_SESSION['_smtp_log']);
 </header>
 
 <nav class="subnav" aria-label="Sections des réglages">
-  <a href="#email">E-mail des alertes</a><a href="#cron">Tâche cron</a><a href="#surveillance">Surveillance</a><a href="#sauvegardes">Sauvegardes</a><a href="#securite">Sécurité</a><a href="#demo">Démonstration</a>
+  <a href="#email">E-mail des alertes</a><a href="#cron">Tâche cron</a><a href="#surveillance">Surveillance</a><a href="#sauvegardes">Sauvegardes</a><a href="#securite">Sécurité</a><a href="#demo">Démonstration</a><a href="<?= url('/audit') ?>">Journal d'audit →</a>
 </nav>
 
 <section class="panel panel-pad" id="email">

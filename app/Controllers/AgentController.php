@@ -8,6 +8,7 @@ use App\Core\Response;
 use App\Models\Site;
 use App\Services\Agent\AgentException;
 use App\Services\Agent\AgentService;
+use App\Services\Integrity;
 
 /**
  * Actions liées à l'agent depuis la fiche d'un site.
@@ -93,6 +94,80 @@ final class AgentController
             'lines' => $lines,
             'error' => $error,
         ]);
+    }
+
+    public function maintenanceOn(int $id): void
+    {
+        $site = $this->findOrFail($id);
+        try {
+            $r = AgentService::maintenanceOn($site, (string) ($_POST['message'] ?? ''));
+            Audit::log('site.maintenance_on', $id, ['allowed_ips' => $r['allowed_ips'] ?? []]);
+            flash('ok', 'Mode maintenance activé : les visiteurs voient la page de maintenance (503). Accès normal pour : '
+                . implode(', ', $r['allowed_ips'] ?? []) . '.');
+        } catch (AgentException $e) {
+            flash('error', 'Activation impossible : ' . $e->getMessage());
+        }
+        redirect('/sites/' . $id);
+    }
+
+    public function maintenanceOff(int $id): void
+    {
+        $site = $this->findOrFail($id);
+        try {
+            AgentService::maintenanceOff($site);
+            Audit::log('site.maintenance_off', $id);
+            flash('ok', 'Mode maintenance désactivé : le site est de nouveau accessible à tous.');
+        } catch (AgentException $e) {
+            flash('error', 'Désactivation impossible : ' . $e->getMessage());
+        }
+        redirect('/sites/' . $id);
+    }
+
+    public function cacheClear(int $id): void
+    {
+        $site = $this->findOrFail($id);
+        try {
+            $r = AgentService::cacheClear($site);
+            $parts = [];
+            foreach ($r['cleared'] ?? [] as $c) {
+                $parts[] = $c['path'] . ' (' . (int) $c['deleted'] . ' fichier' . ((int) $c['deleted'] > 1 ? 's' : '') . ')';
+            }
+            Audit::log('site.cache_clear', $id, ['cleared' => $r['cleared'] ?? []]);
+            flash('ok', $parts
+                ? 'Cache vidé : ' . implode(', ', $parts) . (!empty($r['opcache_reset']) ? ', OPcache réinitialisé' : '') . '.'
+                : 'Aucun dossier de cache connu sur ce site.' . (!empty($r['opcache_reset']) ? ' OPcache réinitialisé.' : ''));
+        } catch (AgentException $e) {
+            flash('error', 'Vidage impossible : ' . $e->getMessage());
+        }
+        redirect('/sites/' . $id);
+    }
+
+    public function integrityRun(int $id): void
+    {
+        $site = $this->findOrFail($id);
+        @set_time_limit(150);
+        try {
+            $run = Integrity::run($site);
+            Audit::log('site.integrity_check', $id, ['files' => $run['files_count']]);
+            $changes = $run['added'] + $run['modified'] + $run['removed'];
+            flash($changes ? 'warn' : 'ok', $run['is_baseline']
+                ? 'Premier relevé enregistré (' . $run['files_count'] . ' fichiers) : il sert de référence pour les prochains contrôles.'
+                : ($changes
+                    ? "$changes changement(s) détecté(s) : {$run['added']} ajouté(s), {$run['modified']} modifié(s), {$run['removed']} supprimé(s)."
+                    : 'Aucun changement sur ' . $run['files_count'] . ' fichiers.'));
+        } catch (AgentException $e) {
+            flash('error', 'Contrôle impossible : ' . $e->getMessage());
+        }
+        redirect('/sites/' . $id . '#integrite');
+    }
+
+    public function integrityAccept(int $id): void
+    {
+        $this->findOrFail($id);
+        Integrity::accept($id);
+        Audit::log('site.integrity_accept', $id);
+        flash('ok', 'Changements validés : les fichiers actuels servent de nouvelle référence.');
+        redirect('/sites/' . $id . '#integrite');
     }
 
     /** Génère une nouvelle clé : l'ancien fichier agent cesse immédiatement de fonctionner. */

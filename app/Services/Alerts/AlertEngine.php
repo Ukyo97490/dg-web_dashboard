@@ -74,6 +74,12 @@ final class AlertEngine
             ? ['severity' => 'warn', 'title' => "$name : sauvegarde échouée", 'detail' => (string) ($site['last_backup_error'] ?? 'Erreur inconnue')]
             : null;
 
+        // Fichiers modifiés depuis la dernière validation (contrôle d'intégrité)
+        $c['integrity'] = ($site['integrity_status'] ?? null) === 'changed'
+            ? ['severity' => 'warn', 'title' => "$name : " . (int) $site['integrity_changes'] . ' fichier(s) modifié(s)',
+               'detail' => 'À vérifier puis valider dans la fiche du site (mise à jour légitime ou piratage ?)']
+            : null;
+
         // PHP obsolète (version remontée par l'agent, étape 4)
         $c['php_obsolete'] = SiteStatus::phpObsolete($site['php_version'])
             ? ['severity' => 'warn', 'title' => "$name : PHP {$site['php_version']} obsolète", 'detail' => 'Mise à jour de PHP recommandée']

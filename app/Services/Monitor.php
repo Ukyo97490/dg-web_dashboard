@@ -49,6 +49,20 @@ final class Monitor
     public static function recordHttp(array $site, array $r): void
     {
         $now = date('Y-m-d H:i:s');
+
+        // Mode maintenance activé depuis le dashboard : le 503 est attendu, ce n'est pas une panne
+        if (!empty($site['maintenance_on']) && !$r['ok'] && (int) $r['code'] === 503) {
+            Database::insert('checks', [
+                'site_id' => (int) $site['id'], 'type' => 'http', 'ok' => 1, 'http_code' => 503, 'response_ms' => $r['ms'],
+                'detail' => json_encode(['maintenance' => true]), 'created_at' => $now,
+            ]);
+            Database::execute(
+                "UPDATE sites SET fail_count = 0, last_http_code = 503, last_response_ms = ?, last_error = 'Mode maintenance (503 attendu)',
+                                  last_check_at = ?, status = IF(status = 'down', 'ok', status) WHERE id = ?",
+                [$r['ms'], $now, $site['id']]
+            );
+            return;
+        }
         Database::insert('checks', [
             'site_id'     => (int) $site['id'],
             'type'        => 'http',

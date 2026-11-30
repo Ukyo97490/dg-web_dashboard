@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 use App\Controllers\AgentController;
 use App\Controllers\AlertsController;
+use App\Controllers\AuditController;
 use App\Controllers\AuthController;
 use App\Controllers\BackupsController;
 use App\Controllers\DashboardController;
@@ -48,6 +49,14 @@ $router->get('/sites/{id}/agent/download', [AgentController::class, 'download'])
 $router->post('/sites/{id}/agent/test', [AgentController::class, 'test']);
 $router->post('/sites/{id}/agent/rotate', [AgentController::class, 'rotate']);
 $router->get('/sites/{id}/errors', [AgentController::class, 'errors']);
+$router->post('/sites/{id}/maintenance/on', [AgentController::class, 'maintenanceOn']);
+$router->post('/sites/{id}/maintenance/off', [AgentController::class, 'maintenanceOff']);
+$router->post('/sites/{id}/cache', [AgentController::class, 'cacheClear']);
+$router->post('/sites/{id}/integrity', [AgentController::class, 'integrityRun']);
+$router->post('/sites/{id}/integrity/accept', [AgentController::class, 'integrityAccept']);
+
+// Journal d'audit
+$router->get('/audit', [AuditController::class, 'index']);
 
 // Sauvegardes
 $router->get('/backups', [BackupsController::class, 'index']);

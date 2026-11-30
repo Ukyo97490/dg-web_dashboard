@@ -13,6 +13,7 @@ use App\Services\Alerts\Notifier;
 use App\Services\Backup\BackupRunner;
 use App\Services\Backup\BackupScheduler;
 use App\Services\Thumbnailer;
+use App\Services\Integrity;
 
 /**
  * Tâches de fond, appelées toutes les 5 minutes par cron/run.php.
@@ -72,6 +73,9 @@ final class Cron
 
         // 2 bis. Agent : action « status » toutes les heures, pour les sites dont l'agent a déjà répondu
         $report[] = self::agentStatus($sites);
+
+        // 2 ter. Intégrité des fichiers : une fois par jour (à partir de 4 h), 4 sites par passage au maximum
+        $report[] = self::integrity($sites);
 
         // 3. Alertes (sur l'état relu après les contrôles)
         $events = AlertEngine::evaluate(Monitor::activeSites());
@@ -135,6 +139,35 @@ final class Cron
             }
         }
         return "Agents : $ok relevé(s), $ko échec(s)";
+    }
+
+    /** Contrôle d'intégrité quotidien des sites dont l'agent répond. */
+    private static function integrity(array $sites): string
+    {
+        $limit = date('Y-m-d H:i:s', time() - 86400);
+        $dailyTime = (int) date('G') >= 4;
+        $done = $changed = $ko = 0;
+        foreach ($sites as $site) {
+            if ($done + $ko >= 4) {
+                break;
+            }
+            if ($site['agent_last_ok_at'] === null) {
+                continue;
+            }
+            // Premier relevé dès que possible ; ensuite une fois par jour à partir de 4 h
+            $due = $site['integrity_checked_at'] === null || ($dailyTime && $site['integrity_checked_at'] < $limit);
+            if (!$due) {
+                continue;
+            }
+            try {
+                $run = Integrity::run($site);
+                $done++;
+                $changed += ($run['added'] + $run['modified'] + $run['removed']) > 0 ? 1 : 0;
+            } catch (AgentException) {
+                $ko++;
+            }
+        }
+        return "Intégrité : $done contrôle(s), $changed avec changements, $ko échec(s)";
     }
 
     /** Purge des données anciennes, selon la rétention configurée. */

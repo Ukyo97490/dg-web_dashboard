@@ -56,6 +56,13 @@ final class SiteStatus
         if ($phpOld) {
             $warnings[] = 'PHP obsolète';
         }
+        $maintenance = !empty($site['maintenance_on']);
+        if ($maintenance) {
+            $warnings[] = 'Mode maintenance actif depuis ' . ago($site['maintenance_since'] ?? null);
+        }
+        if (($site['integrity_status'] ?? null) === 'changed') {
+            $warnings[] = (int) $site['integrity_changes'] . ' fichier(s) modifié(s) à vérifier';
+        }
 
         if ($site['status'] === 'down') {
             $state = 'down';
@@ -69,7 +76,7 @@ final class SiteStatus
 
         return [
             'state'        => $state,
-            'label'        => self::LABELS[$state],
+            'label'        => $maintenance && $state !== 'down' ? 'Maintenance' : self::LABELS[$state],
             'stack'        => Site::stackLabel($site),
             'response'     => $site['status'] === 'down' || $site['last_response_ms'] === null ? '—' : $site['last_response_ms'] . ' ms',
             'ssl'          => $sslDays !== null ? $sslDays . ' j' : (str_starts_with((string) $site['url'], 'http://') ? 'sans SSL' : '—'),

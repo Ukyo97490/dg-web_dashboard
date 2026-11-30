@@ -82,6 +82,8 @@ final class SitesController
             'alerts'  => $alerts,
             'backups' => $backups,
             'server'  => \App\Services\Agent\AgentService::serverInfo($site),
+            'lastRun' => \App\Services\Integrity::lastRun($id),
+            'pendingRuns' => \App\Services\Integrity::pendingRuns($id),
         ]);
     }
 
@@ -128,6 +130,7 @@ final class SitesController
         }
         Site::delete($id);
         Thumbnailer::delete($id);
+        \App\Services\Integrity::deleteSnapshot($id);
         Client::purgeOrphans();
         Audit::log('site.delete', null, ['id' => $id, 'name' => $site['name'], 'url' => $site['url']]);
         flash('ok', 'Site « ' . $site['name'] . ' » supprimé définitivement.');

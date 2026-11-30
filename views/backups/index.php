@@ -28,6 +28,15 @@ use App\Core\View;
   <div class="kpi"><div class="lbl">Rétention</div><div class="val val-sm"><?= (int) Settings::get('retention_daily', 7) ?> j · <?= (int) Settings::get('retention_weekly', 4) ?> sem.</div></div>
 </section>
 
+<section class="panel panel-pad">
+  <h2>Copie mensuelle sur disque externe</h2>
+  <p class="muted small">Toutes les sauvegardes sont rangées par site dans un seul dossier. Pour votre copie du mois, téléchargez-le avec FileZilla
+     (même compte FTP que pour le déploiement) et glissez-le sur votre SSD :</p>
+  <pre class="code-block">storage/backups/</pre>
+  <p class="muted small">Chaque site a son dossier (<span class="mono">site-13-nom-du-site/</span>), et chaque fichier est daté :
+     <span class="mono">2026-11-30_0200_db_daily_…sql.gz</span> pour la base, <span class="mono">…_files_…-part001.zip</span> pour les fichiers.</p>
+</section>
+
 <section class="panel">
   <div class="panel-head"><h2>Historique</h2><a class="small" href="<?= url('/settings#sauvegardes') ?>">Réglages de rétention →</a></div>
   <?php if (!$backups): ?>

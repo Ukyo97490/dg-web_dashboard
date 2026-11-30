@@ -2,6 +2,7 @@
 /**
  * Fiche d'un site (version de base ; graphiques et actions agent aux étapes 4 à 7).
  * @var array $site @var array $d @var array $alerts @var array $backups @var ?array $server
+ * @var ?array $lastRun @var array $pendingRuns
  */
 use App\Core\View;
 use App\Models\Site;
@@ -54,7 +55,10 @@ $archived = $site['archived_at'] !== null;
       <?php endif; ?>
     </section>
 
-    <?php if (!$site['is_demo']) { View::partial('agent-panel', ['site' => $site, 'server' => $server]); } ?>
+    <?php if (!$site['is_demo']) {
+        View::partial('agent-panel', ['site' => $site, 'server' => $server]);
+        View::partial('integrity-panel', ['site' => $site, 'lastRun' => $lastRun, 'pendingRuns' => $pendingRuns]);
+    } ?>
 
     <section class="panel" id="sauvegardes">
       <div class="panel-head">
@@ -94,7 +98,32 @@ $archived = $site['archived_at'] !== null;
           <button type="submit" class="btn-primary btn-block">Contrôler maintenant</button>
         </form>
       <?php endif; ?>
-      <p class="muted small">Les actions sur l'agent (sauvegarde, maintenance, cache, test) arrivent aux étapes 4 à 6.</p>
+      <?php if (!$site['is_demo'] && $site['agent_last_ok_at']): $sid = (int) $site['id']; ?>
+        <div class="action-group">
+          <?php if ($site['maintenance_on']): ?>
+            <form method="post" action="<?= url('/sites/' . $sid . '/maintenance/off') ?>" data-confirm="Désactiver la maintenance et rouvrir le site à tous ?">
+              <?= csrf_field() ?><button type="submit" class="btn btn-block btn-warn">Désactiver la maintenance</button>
+            </form>
+            <p class="muted small">En maintenance depuis <?= e(ago($site['maintenance_since'])) ?>. Votre IP voit le site normalement.</p>
+          <?php else: ?>
+            <details class="maint-form">
+              <summary class="btn btn-block">Mode maintenance…</summary>
+              <form class="form" method="post" action="<?= url('/sites/' . $sid . '/maintenance/on') ?>" data-confirm="Activer la maintenance ? Les visiteurs verront une page « Maintenance en cours » (code 503).">
+                <?= csrf_field() ?>
+                <div class="field">
+                  <label for="maint-msg">Message affiché aux visiteurs (facultatif)</label>
+                  <textarea class="input" id="maint-msg" name="message" maxlength="500" rows="3" placeholder="Le site fait l'objet d'une maintenance. Il sera de retour très bientôt."></textarea>
+                  <span class="hint">Votre adresse IP actuelle (<?= e(client_ip()) ?>) gardera l'accès normal au site.</span>
+                </div>
+                <button type="submit" class="btn-primary btn-block">Activer la maintenance</button>
+              </form>
+            </details>
+          <?php endif; ?>
+          <form method="post" action="<?= url('/sites/' . $sid . '/cache') ?>" data-confirm="Vider les caches du site (Laravel, WordPress, dossier cache/, OPcache) ?">
+            <?= csrf_field() ?><button type="submit" class="btn btn-block">Vider le cache</button>
+          </form>
+        </div>
+      <?php endif; ?>
       <form method="post" action="<?= url('/sites/' . (int) $site['id'] . '/archive') ?>"
             data-confirm="<?= $archived ? 'Réactiver ce site ?' : 'Archiver ce site ? Il ne sera plus contrôlé.' ?>">
         <?= csrf_field() ?>
@@ -105,6 +134,7 @@ $archived = $site['archived_at'] !== null;
     <section class="panel" aria-label="Alertes du site">
       <h2>Alertes</h2>
       <?php View::partial('overview-alerts', ['alerts' => $alerts]); ?>
+      <p class="small"><a href="<?= url('/audit?site=' . (int) $site['id']) ?>">Journal des actions sur ce site →</a></p>
     </section>
 
     <section class="panel danger-zone" aria-label="Suppression">

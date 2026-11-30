@@ -300,9 +300,22 @@ final class BackupRunner
         return ($root && $path && str_starts_with($path, $root . DIRECTORY_SEPARATOR) && is_file($path)) ? $path : null;
     }
 
+    /**
+     * Chemin relatif d'un fichier de sauvegarde. Le dossier porte l'id ET le nom du site
+     * (ex. site-13-client-react) pour rester lisible une fois copié sur un disque externe.
+     */
     private static function relPath(array $b, string $type, string $suffix): string
     {
-        return 'site-' . (int) $b['site_id'] . '/' . date('Y-m-d_Hi', strtotime($b['created_at'])) . '_' . $type . '_' . $b['kind'] . '_' . $b['id'] . $suffix;
+        return self::siteDir((int) $b['site_id']) . '/' . date('Y-m-d_Hi', strtotime($b['created_at'])) . '_' . $type . '_' . $b['kind'] . '_' . $b['id'] . $suffix;
+    }
+
+    /** Nom du dossier d'un site dans storage/backups : « site-{id}-{nom-du-site} ». */
+    public static function siteDir(int $siteId): string
+    {
+        $name = (string) Database::value('SELECT name FROM sites WHERE id = ?', [$siteId]);
+        $ascii = @iconv('UTF-8', 'ASCII//TRANSLIT', $name) ?: $name;
+        $slug = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($ascii)), '-');
+        return 'site-' . $siteId . ($slug !== '' ? '-' . substr($slug, 0, 40) : '');
     }
 
     private static function label(array $b): string

@@ -285,6 +285,22 @@ pre.log{margin:0;padding:14px 18px;max-height:560px;overflow:auto;font:12px/1.6 
 .parts-list a{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:40px;padding:0 10px;border-radius:6px;color:var(--text)}
 .parts-list a:hover{background:#121A23;color:var(--accent)}
 
+/* ---------- Étape 6 : intégrité, maintenance, audit ---------- */
+.action-group{display:flex;flex-direction:column;gap:10px;margin:0 0 14px;padding:14px 0;border-top:1px solid var(--row);border-bottom:1px solid var(--row)}
+.action-group form{margin:0}
+.action-group p{margin:0}
+.maint-form summary{list-style:none;cursor:pointer}
+.maint-form summary::-webkit-details-marker{display:none}
+.maint-form[open] summary{margin-bottom:12px}
+.btn-warn{border-color:rgba(245,165,36,.5);color:var(--warn)}
+.btn-warn:hover{color:var(--warn);background:rgba(245,165,36,.08);border-color:var(--warn)}
+.integrity-run{margin:0 0 16px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:#0B1117}
+.integrity-run-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:6px}
+.file-list summary{cursor:pointer;min-height:32px;display:flex;align-items:center;color:var(--muted);font-size:13px}
+.file-list ul{margin:4px 0 8px;padding-left:18px;max-height:240px;overflow:auto;word-break:break-all}
+.integrity-hint{margin:14px 0 0}
+.audit-details{max-width:340px;word-break:break-word;text-align:left!important}
+
 /* ---------- Responsive : sur mobile, le menu passe en haut ---------- */
 @media (max-width:860px){
   .app{flex-direction:column;flex-wrap:nowrap}

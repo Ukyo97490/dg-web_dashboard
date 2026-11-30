@@ -118,6 +118,38 @@ final class AgentService
         return AgentClient::for($site)->call('errors', ['lines' => $lines]);
     }
 
+    /**
+     * Active la page de maintenance (503 + Retry-After) sur le site, sauf pour l'IP de l'administrateur.
+     * @throws AgentException
+     */
+    public static function maintenanceOn(array $site, string $message = ''): array
+    {
+        $params = ['ip' => client_ip(), 'retry_after' => 3600];
+        if (trim($message) !== '') {
+            $params['message'] = mb_substr(trim($message), 0, 500);
+        }
+        $data = AgentClient::for($site)->call('maintenance_on', $params);
+        Database::execute('UPDATE sites SET maintenance_on = 1, maintenance_since = NOW() WHERE id = ?', [$site['id']]);
+        return $data;
+    }
+
+    /** @throws AgentException */
+    public static function maintenanceOff(array $site): array
+    {
+        $data = AgentClient::for($site)->call('maintenance_off');
+        Database::execute('UPDATE sites SET maintenance_on = 0, maintenance_since = NULL WHERE id = ?', [$site['id']]);
+        return $data;
+    }
+
+    /**
+     * Vide les caches connus du site (Laravel, WordPress, cache/ générique, OPcache).
+     * @throws AgentException
+     */
+    public static function cacheClear(array $site): array
+    {
+        return AgentClient::for($site)->call('cache_clear');
+    }
+
     private static function recordFailure(array $site, string $message): void
     {
         $now = date('Y-m-d H:i:s');
