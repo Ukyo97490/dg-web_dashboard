@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DG-Web Manager — Maquette « Vue d'ensemble »</title>
+<!--
+  MAQUETTE DE RÉFÉRENCE (validée). À reproduire fidèlement dans le dashboard.
+  - Les polices sont chargées ici depuis Google Fonts uniquement pour l'aperçu :
+    dans le projet, elles doivent être auto-hébergées en woff2.
+  - Les données du tableau sont des exemples.
+-->
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B0F14; --panel:#0F151C; --panel-2:#10161D; --border:#1C2530; --border-2:#22303D; --row:#18212B;
+  --text:#E6EDF3; --muted:#9AA7B6; --muted-2:#8592A3; --faint:#6F7C8D;
+  --accent:#5EEAD4; --accent-ink:#062A26; --warn:#F5A524; --down:#FF7A7A;
+  --radius:12px; --radius-lg:14px;
+  --f-title:'Space Grotesk',sans-serif; --f-body:Inter,system-ui,sans-serif; --f-mono:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 var(--f-body)}
+a{color:var(--accent);text-decoration:none}a:hover{color:#99F6E4}
+button{font-family:inherit;cursor:pointer}
+.app{min-height:100vh;display:flex;flex-wrap:wrap;
+  background-image:radial-gradient(rgba(94,234,212,.07) 1px,transparent 1px);background-size:22px 22px}
+.mono{font-family:var(--f-mono)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* Menu */
+.side{flex:1 1 220px;max-width:260px;padding:28px 18px;border-right:1px solid var(--border);background:rgba(11,15,20,.85);display:flex;flex-direction:column;gap:28px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px}
+.brand-logo{width:30px;height:30px;border:1px solid var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font:12px var(--f-mono);color:var(--accent)}
+.brand-name{font:600 17px var(--f-title);letter-spacing:.02em}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav a{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:8px;color:var(--muted);border:1px solid transparent}
+.nav a.active{background:#121A23;color:var(--text);border-color:var(--border-2)}
+.nav a.active svg{stroke:var(--accent)}
+.nav .count{margin-left:auto;font:11px var(--f-mono);color:var(--bg);background:var(--warn);border-radius:10px;padding:1px 7px}
+.lastcheck{margin-top:auto;padding:14px;border:1px solid var(--border);border-radius:10px;display:flex;flex-direction:column;gap:6px}
+.lastcheck .lbl{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none}
+
+/* Contenu */
+.main{flex:999 1 560px;min-width:0;padding:32px clamp(18px,3vw,44px) 48px;display:flex;flex-direction:column;gap:26px}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+.head-titles{margin-right:auto;display:flex;flex-direction:column;gap:4px}
+.eyebrow{font:11px var(--f-mono);letter-spacing:.14em;color:var(--accent)}
+h1{margin:0;font:600 30px var(--f-title);letter-spacing:-.01em}
+h2{margin:0;font:600 17px var(--f-title)}
+.search{display:flex;align-items:center;gap:8px;min-width:240px;flex:0 1 320px;height:44px;padding:0 14px;border:1px solid var(--border-2);border-radius:10px;background:var(--panel)}
+.search input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--text);font:inherit}
+.search input::placeholder{color:#6B7889}
+.btn-primary{height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.kpi{padding:18px 20px;border:1px solid var(--border);border-radius:var(--radius);background:var(--panel-2);display:flex;flex-direction:column;gap:10px}
+.kpi .lbl{font-size:12px;color:var(--muted)}
+.kpi .val{font:500 32px var(--f-mono)}
+.kpi .val small{font-size:16px;color:var(--muted-2)}
+.kpi.warn{border-color:#3A2C12;background:#15130E}
+.kpi.warn .lbl{color:#C9B48A}.kpi.warn .val{color:var(--warn)}
+
+.cols{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.panel{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--panel)}
+.sites{flex:999 1 620px;min-width:0}
+.sites-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--border)}
+.sites-head h2{margin-right:auto}
+.filters{display:flex;flex-wrap:wrap;gap:6px}
+.pill{min-height:36px;padding:0 14px;border-radius:8px;font-size:13px;background:transparent;color:var(--muted);border:1px solid var(--border-2)}
+.pill.on{background:#1A2A2C;color:var(--accent);border-color:#2E5E59}
+.table-wrap{overflow-x:auto}
+table{width:100%;min-width:760px;border-collapse:collapse}
+th{text-align:left;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-2);font-weight:500;padding:12px 10px}
+th:first-child,td:first-child{padding-left:18px}th:last-child,td:last-child{padding-right:18px;text-align:right}
+td{padding:14px 10px;border-top:1px solid var(--row)}
+td.num{font:13px var(--f-mono)}
+.site-name{font-weight:600}.site-stack{font-size:12px;color:var(--muted-2);margin-top:2px}
+.is-warn{color:var(--warn)!important}
+.badge{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:500;padding:4px 10px;border-radius:20px;border:1px solid}
+.badge.ok{color:var(--accent);border-color:rgba(94,234,212,.33)}.badge.ok .dot{background:var(--accent)}
+.badge.warn{color:var(--warn);border-color:rgba(245,165,36,.33)}.badge.warn .dot{background:var(--warn)}
+.badge.down{color:var(--down);border-color:rgba(255,122,122,.33)}.badge.down .dot{background:var(--down)}
+.manage{display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:500}
+.foot{padding:12px 18px;border-top:1px solid var(--border);font-size:12px;color:var(--faint)}
+
+.aside{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:20px}
+.aside .panel{padding:18px}.aside h2{margin-bottom:14px}
+.alert{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--row)}
+.alert:last-child{border-bottom:0}
+.alert .dot{width:8px;height:8px;margin-top:6px}
+.alert-t{font-weight:500}.alert-d{font-size:12px;color:var(--muted-2);margin-top:3px}
+.task{display:flex;justify-content:space-between;gap:12px;margin-bottom:12px}
+.task:last-child{margin-bottom:0}
+.task .mono{font-size:13px;color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <nav class="side" aria-label="Navigation principale">
+    <div class="brand"><div class="brand-logo">DG</div><div class="brand-name">Manager</div></div>
+    <div class="nav">
+      <a href="#" class="active"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Vue d'ensemble</a>
+      <a href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>Sites</a>
+      <a href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Sauvegardes</a>
+      <a href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2zM10 21h4"/></svg>Alertes<span class="count">3</span></a>
+      <a href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg>Rapports clients</a>
+      <a href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Réglages</a>
+    </div>
+    <div class="lastcheck">
+      <div class="lbl"><span class="dot" style="background:var(--accent)"></span>Dernier contrôle</div>
+      <div class="mono" style="font-size:13px">il y a 2 min</div>
+      <div style="font-size:12px;color:var(--muted-2)">Prochain dans 3 min</div>
+    </div>
+  </nav>
+
+  <main class="main">
+    <header class="head">
+      <div class="head-titles">
+        <div class="eyebrow">SYSTÈME · DIMANCHE 29 NOV.</div>
+        <h1>Vue d'ensemble</h1>
+      </div>
+      <label class="search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8592A3" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <span class="sr">Rechercher un site</span>
+        <input type="search" placeholder="Rechercher un site…">
+      </label>
+      <button type="button" class="btn-primary"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter un site</button>
+    </header>
+
+    <section class="kpis" aria-label="Indicateurs">
+      <div class="kpi"><div class="lbl">Sites suivis</div><div class="val">6</div></div>
+      <div class="kpi"><div class="lbl">En ligne</div><div class="val" style="color:var(--accent)">4<small> / 6</small></div></div>
+      <div class="kpi warn"><div class="lbl">Alertes ouvertes</div><div class="val">3</div></div>
+      <div class="kpi"><div class="lbl">Sauvegardes à jour</div><div class="val">5<small> / 6</small></div></div>
+    </section>
+
+    <div class="cols">
+      <section class="panel sites" aria-label="Sites">
+        <div class="sites-head">
+          <h2>Mes sites</h2>
+          <div class="filters" role="group" aria-label="Filtrer par statut">
+            <button type="button" class="pill on" data-f="all">Tous</button>
+            <button type="button" class="pill" data-f="ok">En ligne</button>
+            <button type="button" class="pill" data-f="warn">À surveiller</button>
+            <button type="button" class="pill" data-f="down">Hors ligne</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Site</th><th>Statut</th><th>Réponse</th><th>SSL</th><th>Sauvegarde</th><th>PHP</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr data-st="ok"><td><div class="site-name">DG-Web</div><div class="site-stack">PHP vanilla</div></td><td><span class="badge ok"><span class="dot"></span>En ligne</span></td><td class="num">182 ms</td><td class="num">74 j</td><td>il y a 2 h</td><td class="num">8.3</td><td><a href="#" class="manage">Gérer →</a></td></tr>
+              <tr data-st="ok"><td><div class="site-name">LunetteBar</div><div class="site-stack">PHP vanilla</div></td><td><span class="badge ok"><span class="dot"></span>En ligne</span></td><td class="num">240 ms</td><td class="num">51 j</td><td>il y a 3 h</td><td class="num">8.2</td><td><a href="#" class="manage">Gérer →</a></td></tr>
+              <tr data-st="warn"><td><div class="site-name">7Rise</div><div class="site-stack">Laravel</div></td><td><span class="badge warn"><span class="dot"></span>À surveiller</span></td><td class="num">310 ms</td><td class="num is-warn">6 j</td><td>il y a 5 h</td><td class="num">8.2</td><td><a href="#" class="manage">Gérer →</a></td></tr>
+              <tr data-st="ok"><td><div class="site-name">Massalé chez Suzy</div><div class="site-stack">PHP vanilla</div></td><td><span class="badge ok"><span class="dot"></span>En ligne</span></td><td class="num">205 ms</td><td class="num">88 j</td><td>il y a 4 h</td><td class="num">8.3</td><td><a href="#" class="manage">Gérer →</a></td></tr>
+              <tr data-st="down"><td><div class="site-name">Cabinet Selva</div><div class="site-stack">WordPress</div></td><td><span class="badge down"><span class="dot"></span>Hors ligne</span></td><td class="num">—</td><td class="num">33 j</td><td class="is-warn">il y a 2 j</td><td class="num is-warn">7.4</td><td><a href="#" class="manage">Gérer →</a></td></tr>
+              <tr data-st="ok"><td><div class="site-name">LB Pyjama</div><div class="site-stack">PHP · Stripe</div></td><td><span class="badge ok"><span class="dot"></span>En ligne</span></td><td class="num">268 ms</td><td class="num">62 j</td><td>il y a 1 h</td><td class="num">8.3</td><td><a href="#" class="manage">Gérer →</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="foot">Données d'exemple</div>
+      </section>
+
+      <aside class="aside">
+        <section class="panel" aria-label="Alertes récentes">
+          <h2>Alertes récentes</h2>
+          <div class="alert"><span class="dot" style="background:var(--down)"></span><div><div class="alert-t">Cabinet Selva ne répond plus</div><div class="alert-d">Erreur 503 · il y a 12 min</div></div></div>
+          <div class="alert"><span class="dot" style="background:var(--warn)"></span><div><div class="alert-t">7Rise : SSL expire dans 6 jours</div><div class="alert-d">Renouvellement à vérifier</div></div></div>
+          <div class="alert"><span class="dot" style="background:var(--warn)"></span><div><div class="alert-t">Cabinet Selva : sauvegarde en retard</div><div class="alert-d">Dernière il y a 2 jours</div></div></div>
+          <div class="alert"><span class="dot" style="background:#5B6B7D"></span><div><div class="alert-t">LunetteBar : 3 erreurs PHP</div><div class="alert-d">Depuis hier · non bloquant</div></div></div>
+        </section>
+        <section class="panel" aria-label="Tâches planifiées">
+          <h2>Tâches planifiées</h2>
+          <div class="task"><span>Sauvegarde nocturne</span><span class="mono">02:00</span></div>
+          <div class="task"><span>Contrôle SSL et domaines</span><span class="mono">06:00</span></div>
+          <div class="task"><span>Rapports mensuels clients</span><span class="mono">01/12</span></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+<script>
+// Filtres du tableau (comportement attendu dans le vrai dashboard)
+document.querySelectorAll('.pill').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.querySelectorAll('.pill').forEach(function (p) { p.classList.toggle('on', p === b); });
+    var f = b.dataset.f;
+    document.querySelectorAll('tbody tr').forEach(function (tr) {
+      tr.hidden = !(f === 'all' || tr.dataset.st === f);
+    });
+  });
+});
+</script>
+</body>
+</html>

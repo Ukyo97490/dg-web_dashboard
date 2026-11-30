@@ -1,0 +1,40 @@
+# DG-Web Manager — racine publique du sous-domaine
+
+# Pas de listing des dossiers
+Options -Indexes
+
+# Fichiers en UTF-8
+AddDefaultCharset UTF-8
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Forcer le HTTPS
+    RewriteCond %{HTTPS} !=on
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+    # Les fichiers existants (CSS, JS, polices, images) sont servis directement,
+    # tout le reste passe par index.php
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+# Fichiers cachés interdits (.htaccess, .user.ini…), sauf le dossier .well-known (AutoSSL)
+<IfModule mod_rewrite.c>
+    RewriteRule (^|/)\.(?!well-known/) - [F]
+</IfModule>
+
+# Aucune indexation par les moteurs de recherche
+<IfModule mod_headers.c>
+    Header always set X-Robots-Tag "noindex, nofollow, noarchive"
+</IfModule>
+
+# Cache long pour les ressources statiques (les URL contiennent un paramètre de version)
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 1 year"
+    ExpiresByType application/javascript "access plus 1 year"
+    ExpiresByType font/woff2 "access plus 1 year"
+    ExpiresByType image/svg+xml "access plus 1 year"
+</IfModule>
+AddType font/woff2 .woff2

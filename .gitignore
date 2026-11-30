@@ -1,0 +1,21 @@
+# --- Configuration réelle et secrets (générés par l'installateur, jamais versionnés) ---
+/config/config.php
+/config/master.key
+/config/install.lock
+/config/install.token
+/config/ip-whitelist.off
+
+# --- Données d'exécution : sessions, journaux, sauvegardes, miniatures… ---
+/storage/*
+!/storage/.htaccess
+!/storage/.gitignore
+
+# --- Agents générés : chacun contient la clé secrète d'un site ---
+dgagent.php
+
+# --- Éditeurs et système ---
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+.DS_Store

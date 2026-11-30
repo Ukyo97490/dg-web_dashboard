@@ -1,0 +1,229 @@
+/**
+ * DG-Web Manager — JavaScript commun (vanilla, sans dépendance).
+ */
+(function () {
+  'use strict';
+
+  /** Jeton CSRF à joindre aux requêtes fetch en POST. */
+  var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+  var csrf = csrfMeta ? csrfMeta.content : '';
+
+  /**
+   * Petit utilitaire fetch : JSON en entrée/sortie, jeton CSRF, gestion de la session expirée.
+   * Exposé sous window.DG.api pour les pages qui en ont besoin.
+   */
+  function api(url, options) {
+    options = options || {};
+    var headers = { 'Accept': 'application/json' };
+    if (options.method && options.method !== 'GET') {
+      headers['X-CSRF-Token'] = csrf;
+      headers['Content-Type'] = 'application/json';
+    }
+    return fetch(url, {
+      method: options.method || 'GET',
+      headers: headers,
+      body: options.body ? JSON.stringify(options.body) : undefined,
+      credentials: 'same-origin'
+    }).then(function (res) {
+      if (res.status === 401) {
+        window.location.href = '/login';
+        throw new Error('Session expirée');
+      }
+      return res.json().then(function (data) {
+        if (!res.ok) { throw new Error(data.error || ('Erreur ' + res.status)); }
+        return data;
+      });
+    });
+  }
+
+  /**
+   * Filtre d'un tableau : combine la pastille de statut active et le texte recherché.
+   * Lignes : data-st (statut) et data-search (texte). Ligne « aucun résultat » : data-empty.
+   */
+  function applyTableFilter(table) {
+    if (!table) { return; }
+    var group = document.querySelector('[data-filters="#' + table.id + '"]');
+    var active = group ? group.querySelector('button.on') : null;
+    var f = active ? active.getAttribute('data-f') : 'all';
+    var input = document.querySelector('[data-search-input="#' + table.id + '"]');
+    var q = input ? input.value.trim().toLowerCase() : '';
+    var visible = 0;
+    // Lignes de tableau et cartes de la grille portent les mêmes attributs
+    table.querySelectorAll('[data-st]').forEach(function (row) {
+      var show = (f === 'all' || row.getAttribute('data-st') === f)
+        && (q === '' || (row.getAttribute('data-search') || '').indexOf(q) !== -1);
+      row.hidden = !show;
+      if (show) { visible++; }
+    });
+    var empty = table.querySelector('[data-empty]');
+    if (empty) { empty.hidden = visible > 0; }
+  }
+
+  /** Bascule Grille / Liste de la page Sites, mémorisée dans le navigateur. */
+  function initViewToggle() {
+    document.querySelectorAll('[data-view-toggle]').forEach(function (group) {
+      var target = document.querySelector(group.getAttribute('data-view-toggle'));
+      if (!target) { return; }
+      function apply(view) {
+        target.setAttribute('data-view', view);
+        group.querySelectorAll('button[data-view]').forEach(function (b) {
+          var on = b.getAttribute('data-view') === view;
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      }
+      var saved = null;
+      try { saved = window.localStorage.getItem('dgm.sitesView'); } catch (e) { /* stockage indisponible */ }
+      if (saved === 'grid' || saved === 'list') { apply(saved); }
+      group.addEventListener('click', function (ev) {
+        var btn = ev.target.closest('button[data-view]');
+        if (!btn) { return; }
+        apply(btn.getAttribute('data-view'));
+        try { window.localStorage.setItem('dgm.sitesView', btn.getAttribute('data-view')); } catch (e) { /* ignoré */ }
+      });
+    });
+  }
+
+  /** Pastilles de filtre : <div data-filters="#tableau"> + boutons data-f. */
+  function initFilters() {
+    document.querySelectorAll('[data-filters]').forEach(function (group) {
+      var table = document.querySelector(group.getAttribute('data-filters'));
+      group.addEventListener('click', function (ev) {
+        var btn = ev.target.closest('button[data-f]');
+        if (!btn) { return; }
+        group.querySelectorAll('button[data-f]').forEach(function (b) {
+          var on = b === btn;
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        applyTableFilter(table);
+      });
+    });
+  }
+
+  /** Champ de recherche : <input data-search-input="#tableau">. */
+  function initSearch() {
+    document.querySelectorAll('[data-search-input]').forEach(function (input) {
+      var table = document.querySelector(input.getAttribute('data-search-input'));
+      input.addEventListener('input', function () { applyTableFilter(table); });
+    });
+  }
+
+  /**
+   * Vue d'ensemble : mise à jour légère toutes les 60 s (fragments HTML rendus par le serveur).
+   * On garde le filtre et la recherche en cours. Pause quand l'onglet est caché.
+   */
+  function initOverviewRefresh() {
+    var root = document.querySelector('[data-overview]');
+    if (!root) { return; }
+    var url = root.getAttribute('data-refresh-url');
+    function refresh() {
+      if (document.hidden) { return; }
+      api(url).then(function (data) {
+        ['kpis', 'rows', 'alerts'].forEach(function (key) {
+          var el = document.querySelector('[data-refresh="' + key + '"]');
+          if (el && typeof data[key] === 'string') { el.innerHTML = data[key]; }
+        });
+        applyTableFilter(document.getElementById('sites-table'));
+        var count = document.querySelector('[data-alert-count]');
+        if (count) {
+          count.textContent = data.alertCount;
+          count.hidden = !(data.alertCount > 0);
+        }
+        var when = document.querySelector('[data-lastcheck]');
+        var dot = document.querySelector('[data-lastcheck-dot]');
+        if (when && data.lastCheck) { when.textContent = data.lastCheck.label; }
+        if (dot && data.lastCheck) { dot.className = 'dot ' + data.lastCheck.state; }
+      }).catch(function () { /* réseau coupé : on réessaiera au prochain tour */ });
+    }
+    setInterval(refresh, 60000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { refresh(); } });
+  }
+
+  /** Demande de confirmation pour les actions sensibles : <form data-confirm="Texte ?">. */
+  function initConfirm() {
+    document.addEventListener('submit', function (ev) {
+      var msg = ev.target.getAttribute && ev.target.getAttribute('data-confirm');
+      if (msg && !window.confirm(msg)) { ev.preventDefault(); }
+    });
+  }
+
+  /**
+   * Bouton « Générer dgagent.php » du formulaire d'ajout : récupère le fichier en fetch
+   * et déclenche son téléchargement, sans quitter ni recharger la page (la saisie est conservée).
+   */
+  function initAgentGenerate() {
+    document.querySelectorAll('[data-agent-generate]').forEach(function (btn) {
+      var status = btn.parentNode.querySelector('[data-agent-status]');
+      btn.addEventListener('click', function () {
+        btn.disabled = true;
+        fetch(btn.getAttribute('data-agent-generate'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf, 'Accept': 'application/octet-stream' },
+          body: JSON.stringify({ token: btn.getAttribute('data-token') }),
+          credentials: 'same-origin'
+        }).then(function (res) {
+          if (!res.ok) {
+            return res.json().catch(function () { return {}; }).then(function (d) {
+              throw new Error(d.error || ('Erreur ' + res.status));
+            });
+          }
+          return res.blob();
+        }).then(function (blob) {
+          var link = document.createElement('a');
+          link.href = URL.createObjectURL(blob);
+          link.download = 'dgagent.php';
+          document.body.appendChild(link);
+          link.click();
+          setTimeout(function () { URL.revokeObjectURL(link.href); link.remove(); }, 1000);
+          if (status) {
+            status.textContent = 'dgagent.php téléchargé. Pensez à cliquer sur « Ajouter le site » pour enregistrer la clé.';
+            status.classList.add('is-ok');
+          }
+        }).catch(function (err) {
+          if (status) { status.textContent = err.message; status.classList.add('is-down'); }
+        }).then(function () { btn.disabled = false; });
+      });
+    });
+  }
+
+  /**
+   * Miniatures manquantes : demandées en arrière-plan, une par une (chaque capture prend
+   * quelques secondes), puis affichées sans recharger la page. 4 au maximum par visite,
+   * pour ménager le quota du service de captures ; le cron complète le reste.
+   */
+  function initAutoThumbs() {
+    var queue = Array.prototype.slice.call(document.querySelectorAll('[data-thumb-auto]'), 0, 4);
+    function next() {
+      var el = queue.shift();
+      if (!el) { return; }
+      el.classList.add('is-loading');
+      api(el.getAttribute('data-thumb-auto'), { method: 'POST', body: {} }).then(function (data) {
+        el.classList.remove('is-loading');
+        if (data.ok && data.src) {
+          var img = new Image();
+          img.alt = el.getAttribute('data-thumb-alt') || '';
+          img.width = 640; img.height = 400; img.decoding = 'async';
+          img.onload = function () { el.replaceWith(img); next(); };
+          img.onerror = next;
+          img.src = data.src;
+          return;
+        }
+        if (data.error) { el.title = data.error; }
+        next();
+      }).catch(function () { el.classList.remove('is-loading'); next(); });
+    }
+    next();
+  }
+
+  window.DG = { api: api, csrf: csrf };
+  document.addEventListener('DOMContentLoaded', function () {
+    initFilters();
+    initSearch();
+    initConfirm();
+    initOverviewRefresh();
+    initAgentGenerate();
+    initViewToggle();
+    initAutoThumbs();
+  });
+})();
