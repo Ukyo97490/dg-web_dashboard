@@ -273,10 +273,11 @@ pre.log{margin:0;padding:14px 18px;max-height:560px;overflow:auto;font:12px/1.6 
 
 /* ---------- Étape 5 : sauvegardes ---------- */
 .kpi .val.val-sm{font-size:20px;padding-top:8px}
-.backups-table .actions-cell{white-space:nowrap;vertical-align:top;padding-top:14px}
+.backups-table .actions-cell{white-space:nowrap}
 .backups-table .actions-cell > *{display:inline-flex;vertical-align:middle;margin-left:6px}
 .backups-table .actions-cell form{margin:0}
 [data-backup-progress]{font-family:var(--f-mono)}
+.backups-table .actions-cell > .parts-menu{display:inline-block;text-align:right}
 .parts-menu{position:relative}
 .parts-menu summary{list-style:none;cursor:pointer}
 .parts-menu summary::-webkit-details-marker{display:none}
