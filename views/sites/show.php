@@ -3,6 +3,7 @@
  * Fiche d'un site (version de base ; graphiques et actions agent aux étapes 4 à 7).
  * @var array $site @var array $d @var array $alerts @var array $backups @var ?array $server
  * @var ?array $lastRun @var array $pendingRuns
+ * @var string $period @var array $series @var array $summary @var array $incidents
  */
 use App\Core\View;
 use App\Models\Site;
@@ -36,6 +37,8 @@ $archived = $site['archived_at'] !== null;
 
 <div class="cols">
   <div class="sites stack-col">
+    <?php View::partial('stats-panel', ['site' => $site, 'period' => $period, 'series' => $series, 'summary' => $summary, 'incidents' => $incidents]); ?>
+
     <section class="panel">
       <div class="panel-head"><h2>Informations</h2></div>
       <dl class="info">

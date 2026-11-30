@@ -84,7 +84,23 @@ final class SitesController
             'server'  => \App\Services\Agent\AgentService::serverInfo($site),
             'lastRun' => \App\Services\Integrity::lastRun($id),
             'pendingRuns' => \App\Services\Integrity::pendingRuns($id),
-        ]);
+        ] + $this->stats($id));
+    }
+
+    /** Données des graphiques de la fiche (période choisie par ?periode=24h|7j|30j). */
+    private function stats(int $id): array
+    {
+        $period = (string) ($_GET['periode'] ?? '30j');
+        if (!isset(\App\Services\SiteStats::PERIODS[$period])) {
+            $period = '30j';
+        }
+        $series = \App\Services\SiteStats::series($id, $period);
+        return [
+            'period'    => $period,
+            'series'    => $series,
+            'summary'   => \App\Services\SiteStats::summary($series),
+            'incidents' => \App\Services\SiteStats::incidents($id, $period),
+        ];
     }
 
     public function edit(int $id): void

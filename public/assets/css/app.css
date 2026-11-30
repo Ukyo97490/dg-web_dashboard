@@ -301,6 +301,36 @@ pre.log{margin:0;padding:14px 18px;max-height:560px;overflow:auto;font:12px/1.6 
 .integrity-hint{margin:14px 0 0}
 .audit-details{max-width:340px;word-break:break-word;text-align:left!important}
 
+/* ---------- Étape 7 : graphiques de la fiche site ---------- */
+.stats-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--border);border-bottom:1px solid var(--border)}
+.stats-summary > div{display:flex;flex-direction:column;gap:4px;padding:14px 18px;background:var(--panel)}
+.stats-summary .lbl{font-size:12px;color:var(--muted)}
+.stats-summary .val{font-size:22px;font-weight:500}
+.chart-block{padding:16px 18px 6px;border-bottom:1px solid var(--row)}
+.chart-title{font:600 13px var(--f-body);color:var(--muted);margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em}
+svg.chart{display:block;width:100%;height:auto;overflow:visible}
+.ch-grid{stroke:var(--row);stroke-width:1}
+.ch-axis{fill:var(--faint);font:11px var(--f-mono)}
+.ch-bar.ok{fill:var(--accent)}
+.ch-bar.warn{fill:var(--warn)}
+.ch-bar.down{fill:var(--down)}
+.ch-bar.none{fill:var(--border-2)}
+.ch-bar:hover{opacity:.75}
+.ch-line{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.ch-band{fill:rgba(94,234,212,.10)}
+.ch-dot{fill:var(--panel);stroke:var(--accent);stroke-width:1.5}
+.ch-dot:hover{fill:var(--accent)}
+.chart-legend{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0 10px;color:var(--muted-2)}
+.chart-legend span{display:inline-flex;align-items:center;gap:6px}
+.lg{display:inline-block;width:10px;height:10px;border-radius:2px}
+.lg.ok{background:var(--accent)}.lg.warn{background:var(--warn)}.lg.down{background:var(--down)}.lg.none{background:var(--border-2)}
+.lg.line{height:2px;width:14px;background:var(--accent)}
+.lg.band{background:rgba(94,234,212,.25)}
+.incidents{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column}
+.incidents li{display:grid;grid-template-columns:auto auto 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--row);font-size:13px}
+.incidents li:last-child{border-bottom:0}
+@media (max-width:600px){.ch-axis{font-size:19px}.incidents li{grid-template-columns:auto 1fr}.incidents li > :nth-child(3),.incidents li > :nth-child(4){grid-column:2}}
+
 /* ---------- Responsive : sur mobile, le menu passe en haut ---------- */
 @media (max-width:860px){
   .app{flex-direction:column;flex-wrap:nowrap}
