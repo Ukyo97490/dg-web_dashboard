@@ -47,6 +47,7 @@ $router->post('/sites/{id}/thumb/auto', [SitesController::class, 'autoThumb']);
 $router->post('/sites/agent/pending', [AgentController::class, 'downloadPending']);
 $router->get('/sites/{id}/agent/download', [AgentController::class, 'download']);
 $router->post('/sites/{id}/agent/test', [AgentController::class, 'test']);
+$router->post('/sites/{id}/agent/ping', [AgentController::class, 'testJson']);
 $router->post('/sites/{id}/agent/rotate', [AgentController::class, 'rotate']);
 $router->get('/sites/{id}/errors', [AgentController::class, 'errors']);
 $router->post('/sites/{id}/maintenance/on', [AgentController::class, 'maintenanceOn']);

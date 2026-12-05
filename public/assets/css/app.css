@@ -331,6 +331,17 @@ svg.chart{display:block;width:100%;height:auto;overflow:visible}
 .incidents li:last-child{border-bottom:0}
 @media (max-width:600px){.ch-axis{font-size:19px}.incidents li{grid-template-columns:auto 1fr}.incidents li > :nth-child(3),.incidents li > :nth-child(4){grid-column:2}}
 
+/* ---------- Test de tous les agents (vue d'ensemble) ---------- */
+.agents-test .panel-head h2{margin-right:0}
+.agents-test [data-agents-summary]{margin-right:auto}
+.agents-list{list-style:none;margin:0;padding:6px 18px 12px}
+.agents-list li{display:grid;grid-template-columns:130px minmax(120px,220px) 1fr;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--row)}
+.agents-list li:last-child{border-bottom:0}
+.agents-name{font-weight:600;color:var(--text)}
+.agents-name:hover{color:var(--accent)}
+.agents-msg{overflow-wrap:anywhere}
+@media (max-width:700px){.agents-list li{grid-template-columns:auto 1fr}.agents-msg{grid-column:1 / -1}}
+
 /* ---------- Responsive : sur mobile, le menu passe en haut ---------- */
 @media (max-width:860px){
   .app{flex-direction:column;flex-wrap:nowrap}

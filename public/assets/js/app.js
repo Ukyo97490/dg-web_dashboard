@@ -136,6 +136,7 @@
         if (dot && data.lastCheck) { dot.className = 'dot ' + data.lastCheck.state; }
       }).catch(function () { /* réseau coupé : on réessaiera au prochain tour */ });
     }
+    window.DG.refreshOverview = refresh; // utilisé après « Tester les agents »
     setInterval(refresh, 60000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) { refresh(); } });
   }
@@ -289,6 +290,67 @@
     });
   }
 
+  /**
+   * Bouton « Tester les agents » (vue d'ensemble) : interroge l'agent de chaque site,
+   * 3 à la fois, affiche le résultat site par site, puis rafraîchit les compteurs et le tableau.
+   */
+  function initAgentsTest() {
+    var btn = document.querySelector('[data-agents-test]');
+    var panel = document.querySelector('[data-agents-results]');
+    if (!btn || !panel) { return; }
+    var list = panel.querySelector('[data-agents-list]');
+    var summary = panel.querySelector('[data-agents-summary]');
+    panel.querySelector('[data-agents-close]').addEventListener('click', function () { panel.hidden = true; });
+
+    btn.addEventListener('click', function () {
+      var sites = JSON.parse(btn.getAttribute('data-agents-test'));
+      btn.disabled = true;
+      btn.textContent = 'Test en cours…';
+      panel.hidden = false;
+      list.innerHTML = '';
+      var ok = 0, done = 0;
+
+      var items = sites.map(function (s) {
+        var li = document.createElement('li');
+        li.innerHTML = '<span class="badge neutral"><span class="dot"></span><span data-st>En attente</span></span>'
+          + '<a class="agents-name"></a><span class="agents-msg muted small"></span>';
+        li.querySelector('.agents-name').textContent = s.name;
+        li.querySelector('.agents-name').href = s.href;
+        list.appendChild(li);
+        return { site: s, li: li };
+      });
+      function setState(item, cls, label, msg) {
+        var badge = item.li.querySelector('.badge');
+        badge.className = 'badge ' + cls;
+        badge.querySelector('[data-st]').textContent = label;
+        item.li.querySelector('.agents-msg').textContent = msg || '';
+      }
+      function update() {
+        summary.textContent = done < items.length
+          ? done + ' / ' + items.length + ' testés'
+          : ok + ' / ' + items.length + ' agents joignables';
+      }
+      var queue = items.slice();
+      function worker() {
+        var item = queue.shift();
+        if (!item) { return Promise.resolve(); }
+        setState(item, 'warn', 'Test…', '');
+        return api(item.site.url, { method: 'POST', body: {} }).then(function (r) {
+          if (r.ok) { ok++; setState(item, 'ok', 'Joignable', r.message); }
+          else { setState(item, 'down', 'Échec', r.message); }
+        }).catch(function (err) {
+          setState(item, 'down', 'Échec', err.message);
+        }).then(function () { done++; update(); return worker(); });
+      }
+      update();
+      Promise.all([worker(), worker(), worker()]).then(function () {
+        btn.disabled = false;
+        btn.textContent = 'Tester les agents';
+        if (window.DG.refreshOverview) { window.DG.refreshOverview(); }
+      });
+    });
+  }
+
   window.DG = { api: api, csrf: csrf };
   document.addEventListener('DOMContentLoaded', function () {
     initFilters();
@@ -299,5 +361,6 @@
     initViewToggle();
     initAutoThumbs();
     initBackupSteps();
+    initAgentsTest();
   });
 })();

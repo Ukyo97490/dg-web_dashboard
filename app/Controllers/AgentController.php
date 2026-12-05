@@ -73,6 +73,34 @@ final class AgentController
         redirect('/sites/' . $id . '#agent');
     }
 
+    /**
+     * Test d'un agent en JSON (bouton « Tester les agents » de la vue d'ensemble).
+     * Même effet que « Tester l'agent » de la fiche : met à jour les infos serveur du site.
+     */
+    public function testJson(int $id): void
+    {
+        $site = Site::find($id);
+        if ($site === null || $site['is_demo']) {
+            Response::json(['ok' => false, 'message' => 'Site introuvable'], 404);
+        }
+        @set_time_limit(60);
+        try {
+            $data = AgentService::status($site);
+            Audit::log('agent.test', $id, ['ok' => true, 'source' => 'overview']);
+            $cms = $data['cms'] ?? [];
+            Response::json(['ok' => true, 'message' => sprintf(
+                'Agent %s · PHP %s · %s%s',
+                $data['_agent_version'] ?? '?',
+                $data['php_version'] ?? '?',
+                Site::CMS_LABELS[$cms['name'] ?? 'php'] ?? (string) ($cms['name'] ?? ''),
+                !empty($cms['version']) ? ' ' . $cms['version'] : ''
+            )]);
+        } catch (AgentException $e) {
+            Audit::log('agent.test', $id, ['ok' => false, 'source' => 'overview']);
+            Response::json(['ok' => false, 'message' => $e->getMessage()]);
+        }
+    }
+
     /** Dernières erreurs PHP du site (lues en direct par l'agent). */
     public function errors(int $id): void
     {

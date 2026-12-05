@@ -15,8 +15,30 @@ use App\Core\View;
     <span class="sr">Rechercher un site</span>
     <input type="search" placeholder="Rechercher un site…" data-search-input="#sites-table">
   </label>
+  <?php
+  // Sites réels dont on peut tester l'agent (les sites de démonstration n'en ont pas)
+  $agentSites = [];
+  foreach ($rows as $r) {
+      if (!$r['site']['is_demo'] && $r['site']['agent_url'] !== '') {
+          $agentSites[] = ['name' => $r['site']['name'], 'url' => url('/sites/' . (int) $r['site']['id'] . '/agent/ping'),
+                           'href' => url('/sites/' . (int) $r['site']['id'] . '#agent')];
+      }
+  }
+  ?>
+  <?php if ($agentSites): ?>
+    <button type="button" class="btn" data-agents-test="<?= e(json_encode($agentSites, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) ?>">Tester les agents</button>
+  <?php endif; ?>
   <a class="btn-primary" href="<?= url('/sites/new') ?>"><?php View::partial('icon', ['name' => 'plus', 'size' => 14]); ?>Ajouter un site</a>
 </header>
+
+<section class="panel agents-test" data-agents-results hidden aria-live="polite">
+  <div class="panel-head">
+    <h2>Test des agents</h2>
+    <span class="muted small" data-agents-summary></span>
+    <button type="button" class="link-btn" data-agents-close>Fermer</button>
+  </div>
+  <ul class="agents-list" data-agents-list></ul>
+</section>
 
 <section class="kpis" aria-label="Indicateurs" data-refresh="kpis">
   <?php View::partial('overview-kpis', ['kpis' => $kpis]); ?>
