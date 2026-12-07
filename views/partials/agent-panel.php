@@ -55,7 +55,8 @@ $where = [
         <dt>Serveur</dt><dd class="small"><?= e($server['server_software'] ?? '—') ?></dd>
         <dt>Espace disque libre</dt><dd class="mono"><?= e(format_bytes($server['disk_free_bytes'] ?? null)) ?><?php if (!empty($server['disk_total_bytes'])): ?> <span class="muted small">/ <?= e(format_bytes($server['disk_total_bytes'])) ?></span><?php endif; ?></dd>
         <dt>Base de données</dt><dd>
-          <?php if (!empty($db['error'])): ?><span class="is-warn"><?= e($db['error']) ?></span>
+          <?php if (isset($site['has_db']) && !(int) $site['has_db']): ?><span class="muted">aucune (site sans base de données)</span>
+          <?php elseif (!empty($db['error'])): ?><span class="is-warn"><?= e($db['error']) ?></span>
           <?php elseif (!empty($db['configured'])): ?><span class="mono"><?= e(format_bytes($db['size_bytes'] ?? null)) ?></span> · <?= (int) ($db['tables'] ?? 0) ?> tables <span class="muted small">(<?= e($db['name'] ?? '') ?>, via <?= e($db['source'] ?? '') ?>)</span>
           <?php else: ?><span class="muted">non détectée — renseignez DGAGENT_DB_* dans l'agent</span><?php endif; ?>
         </dd>

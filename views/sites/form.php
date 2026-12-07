@@ -80,6 +80,9 @@ $action = $site ? url('/sites/' . (int) $site['id']) : url('/sites');
   </div>
 
   <h2>Sauvegardes</h2>
+  <?php $noDb = ($v['no_db'] ?? '') === '1' || (isset($v['has_db']) && !(int) $v['has_db']); ?>
+  <label class="check"><input type="checkbox" name="no_db" value="1" data-no-db<?= $noDb ? ' checked' : '' ?>>
+    Site sans base de données (React, site statique…) : seuls les fichiers sont sauvegardés et aucune base n'est attendue.</label>
   <div class="row2">
     <div class="field">
       <label for="backup_frequency">Fréquence</label>
@@ -89,7 +92,7 @@ $action = $site ? url('/sites/' . (int) $site['id']) : url('/sites');
     </div>
     <div class="field">
       <label for="backup_scope">Contenu</label>
-      <select class="input" id="backup_scope" name="backup_scope">
+      <select class="input" id="backup_scope" name="backup_scope" data-backup-scope>
         <?php foreach (Site::BACKUP_SCOPES as $k => $label): ?><option value="<?= e($k) ?>"<?= $val('backup_scope') === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
       </select>
     </div>

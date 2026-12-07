@@ -41,7 +41,7 @@ final class Site
     ];
 
     /** Colonnes modifiables depuis le formulaire. */
-    public const EDITABLE = ['client_id', 'name', 'url', 'stack', 'stack_detail', 'host', 'notes', 'agent_url', 'backup_frequency', 'backup_scope'];
+    public const EDITABLE = ['client_id', 'name', 'url', 'stack', 'stack_detail', 'host', 'notes', 'agent_url', 'backup_frequency', 'backup_scope', 'has_db'];
 
     private const SELECT = 'SELECT s.*, c.name AS client_name FROM sites s LEFT JOIN clients c ON c.id = s.client_id';
 

@@ -305,6 +305,11 @@ final class SitesController
         if (!isset(Site::BACKUP_SCOPES[$scope])) {
             $errors['backup_scope'] = 'Périmètre inconnu.';
         }
+        // Site sans base de données : seule la sauvegarde des fichiers a un sens
+        $hasDb = empty($in['no_db']);
+        if (!$hasDb) {
+            $scope = 'files';
+        }
 
         $data = [
             'name'             => $name,
@@ -316,6 +321,7 @@ final class SitesController
             'agent_url'        => (string) $agentUrl,
             'backup_frequency' => $freq,
             'backup_scope'     => $scope,
+            'has_db'           => $hasDb ? 1 : 0,
         ];
         if (!$errors) {
             $data['client_id'] = Client::idForName($s('client', 120));

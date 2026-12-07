@@ -33,6 +33,15 @@ final class BackupRunner
         return BASE_PATH . '/storage/backups';
     }
 
+    /** Types de sauvegarde à produire pour un site (jamais de base pour un site sans base). */
+    public static function typesFor(array $site): array
+    {
+        if (isset($site['has_db']) && !(int) $site['has_db']) {
+            return ['files'];
+        }
+        return self::TYPES_BY_SCOPE[$site['backup_scope']] ?? ['db'];
+    }
+
     /**
      * Crée un lot de sauvegardes en attente pour un site.
      * @return string identifiant du lot
@@ -41,7 +50,7 @@ final class BackupRunner
     {
         $batch = bin2hex(random_bytes(8));
         $now = date('Y-m-d H:i:s');
-        foreach (self::TYPES_BY_SCOPE[$site['backup_scope']] ?? ['db'] as $type) {
+        foreach (self::typesFor($site) as $type) {
             Database::insert('backups', [
                 'site_id' => (int) $site['id'], 'batch' => $batch, 'type' => $type, 'kind' => $kind,
                 'status' => 'pending', 'created_at' => $now, 'updated_at' => $now,

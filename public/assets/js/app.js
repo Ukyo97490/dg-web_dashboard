@@ -150,6 +150,24 @@
   }
 
   /**
+   * Case « Site sans base de données » : force le contenu des sauvegardes sur « Fichiers seuls »
+   * et désactive les choix qui incluent la base.
+   */
+  function initNoDb() {
+    var box = document.querySelector('[data-no-db]');
+    var select = document.querySelector('[data-backup-scope]');
+    if (!box || !select) return;
+    function sync() {
+      Array.prototype.forEach.call(select.options, function (opt) {
+        opt.disabled = box.checked && opt.value !== 'files';
+      });
+      if (box.checked) select.value = 'files';
+    }
+    box.addEventListener('change', sync);
+    sync();
+  }
+
+  /**
    * Bouton « Générer dgagent.php » du formulaire d'ajout : récupère le fichier en fetch
    * et déclenche son téléchargement, sans quitter ni recharger la page (la saisie est conservée).
    */
@@ -358,6 +376,7 @@
     initConfirm();
     initOverviewRefresh();
     initAgentGenerate();
+    initNoDb();
     initViewToggle();
     initAutoThumbs();
     initBackupSteps();
