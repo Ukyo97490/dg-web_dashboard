@@ -65,6 +65,40 @@ final class BackupsController
         redirect('/sites/' . $siteId . '#sauvegardes');
     }
 
+    /**
+     * Lance une sauvegarde manuelle de tous les sites sauvegardables (agent connecté en HTTPS),
+     * sauf ceux qui ont déjà une sauvegarde en cours. L'avancement se suit sur la page Sauvegardes.
+     */
+    public function startAll(): void
+    {
+        $started = $skipped = $busy = 0;
+        foreach (Site::all() as $site) {
+            if ($site['is_demo']) {
+                continue;
+            }
+            if (!SiteStatus::backupCapable($site)) {
+                $skipped++;
+                continue;
+            }
+            if ((int) Database::value("SELECT COUNT(*) FROM backups WHERE site_id = ? AND status IN ('pending', 'running')", [(int) $site['id']]) > 0) {
+                $busy++;
+                continue;
+            }
+            BackupRunner::enqueue($site, 'manual');
+            Audit::log('backup.start', (int) $site['id']);
+            $started++;
+        }
+        $msg = $started . ' sauvegarde' . ($started > 1 ? 's lancées' : ' lancée');
+        if ($busy) {
+            $msg .= ' · ' . $busy . ' déjà en cours';
+        }
+        if ($skipped) {
+            $msg .= ' · ' . $skipped . ' site' . ($skipped > 1 ? 's ignorés' : ' ignoré') . ' (agent non connecté ou sans HTTPS)';
+        }
+        flash($started ? 'ok' : 'warn', $msg . ($started ? ". Restez sur cette page pour suivre l'avancement, ou quittez-la : le cron les terminera." : '.'));
+        redirect('/backups');
+    }
+
     /** Fait avancer une sauvegarde d'une étape (appel fetch répété par la page). */
     public function step(int $id): void
     {

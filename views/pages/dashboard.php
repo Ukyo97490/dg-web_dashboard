@@ -27,6 +27,9 @@ use App\Core\View;
   ?>
   <?php if ($agentSites): ?>
     <button type="button" class="btn" data-agents-test="<?= e(json_encode($agentSites, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) ?>">Tester les agents</button>
+    <form method="post" action="<?= url('/backups/start-all') ?>" data-confirm="Lancer maintenant une sauvegarde de tous les sites (agent connecté en HTTPS) ?">
+      <?= csrf_field() ?><button type="submit" class="btn" title="Lancer une sauvegarde de tous les sites">Tout sauvegarder</button>
+    </form>
   <?php endif; ?>
   <a class="btn-primary" href="<?= url('/sites/new') ?>"><?php View::partial('icon', ['name' => 'plus', 'size' => 14]); ?>Ajouter un site</a>
 </header>

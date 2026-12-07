@@ -62,6 +62,7 @@ $router->get('/audit', [AuditController::class, 'index']);
 // Sauvegardes
 $router->get('/backups', [BackupsController::class, 'index']);
 $router->post('/sites/{id}/backup', [BackupsController::class, 'start']);
+$router->post('/backups/start-all', [BackupsController::class, 'startAll']);
 $router->post('/backups/{id}/step', [BackupsController::class, 'step']);
 $router->get('/backups/{id}/download', [BackupsController::class, 'download']);
 $router->post('/backups/{id}/delete', [BackupsController::class, 'delete']);
